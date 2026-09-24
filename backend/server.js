@@ -31,6 +31,7 @@ app.use(cors({
   credentials: true 
 }));
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 // Database Pool (Neon)
 const pool = new Pool({
@@ -419,7 +420,16 @@ app.post('/api/webhook/github', async (req, res) => {
     return res.status(200).json({ message: 'Ignored event' });
   }
 
-  const { ref, before, after, repository } = req.body;
+  let bodyData = req.body;
+  if (req.body && req.body.payload) {
+    try {
+      bodyData = JSON.parse(req.body.payload);
+    } catch (e) {
+      console.error('Failed to parse webhook payload');
+    }
+  }
+
+  const { ref, before, after, repository } = bodyData;
   if (!repository || !before || !after) {
     return res.status(400).json({ error: 'Invalid payload' });
   }
