@@ -66,7 +66,7 @@ ${content}
 
   const response = await retryWithBackoff(() => groq.chat.completions.create({
     messages: [{ role: 'user', content: prompt }],
-    model: 'llama-3.1-70b-versatile',
+    model: 'llama3-70b-8192',
     temperature: 0.1, // Low temp for structured analysis
   }));
 
@@ -117,7 +117,7 @@ async function getProjectContext(owner, repo, token) {
          role: 'user', 
          content: `You are a Senior Software Architect. Analyze and summarize this project README.md efficiently for system prompts. Focus on Purpose, Tech Stack, and High-level architecture in 3 paragraphs maximum:\n\n${readmeContent.substring(0, 4000)}` 
        }],
-       model: 'llama-3.1-70b-versatile',
+       model: 'llama3-70b-8192',
        temperature: 0.3
     });
 
@@ -163,7 +163,7 @@ Guidelines:
 
   return retryWithBackoff(() => groq.chat.completions.create({
     messages: formattedMessages,
-    model: 'llama-3.1-70b-versatile',
+    model: 'llama3-70b-8192',
     temperature: 0.7,
     stream: true
   }));
@@ -203,7 +203,7 @@ Format:
 
   const response = await retryWithBackoff(() => groq.chat.completions.create({
     messages: [{ role: 'user', content: prompt }],
-    model: 'llama-3.1-70b-versatile',
+    model: 'llama3-70b-8192',
     temperature: 0.1, // Low temp for structured analysis
   }));
 
@@ -247,7 +247,7 @@ DO NOT include any explanation or markdown before/after the code block, EXCEPT t
 
   const response = await retryWithBackoff(() => groq.chat.completions.create({
     messages: [{ role: 'user', content: prompt }],
-    model: 'llama-3.1-70b-versatile',
+    model: 'llama3-70b-8192',
     temperature: 0.2, // Low temp for code generation
   }));
 
