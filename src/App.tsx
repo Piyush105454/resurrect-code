@@ -19,7 +19,7 @@ import { schedulerService } from "@/services/schedulerService";
 const queryClient = new QueryClient();
 
 const App = () => {
-  // Initialize scheduler on app load
+  // Initialize scheduler on app load  hy bro
   useEffect(() => {
     console.log('🚀 Initializing scheduler service...');
     schedulerService.start();
