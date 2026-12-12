@@ -1,87 +1,141 @@
-import { Navbar } from "@/components/landing/Navbar";
-import { HeroSection } from "@/components/landing/HeroSection";
-import { StatsSection } from "@/components/landing/StatsSection";
-import { DeploymentDemo } from "@/components/landing/DeploymentDemo";
-import { FeaturesGrid } from "@/components/landing/FeaturesGrid";
-import { HowItWorksSection } from "@/components/landing/HowItWorksSection";
-import { TechStackSection } from "@/components/landing/TechStackSection";
-import { AnimatedBackground } from "@/components/landing/AnimatedBackground";
-import { Link } from "react-router-dom";
+import { Cloud, Bot, Server } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { Link } from "react-router-dom";
+import { Navbar, DashboardLink } from "@/components/landing/Navbar";
+import { HeroSection } from "@/components/landing/HeroSection";
+import {
+  Github,
+  Boxes,
+  FileJson,
+  Atom,
+  Triangle,
+  Workflow,
+  SquareTerminal,
+  GitPullRequest,
+  ScanSearch,
+  PanelsTopLeft,
+  CodeXml,
+  FolderSearch,
+  ArrowUpRight,
+} from "lucide-react";
+import "./landing.css";
 
-const Index = () => {
+const tools = [
+  [Github, "GitHub"],
+  [Workflow, "GitHub Actions"],
+  [Triangle, "Vercel"],
+  [Atom, "React"],
+  [FileJson, "TypeScript"],
+  [Boxes, "WebContainers"],
+] as const;
+const features = [
+  [
+    FolderSearch,
+    "Project dashboard",
+    "Track repositories and investigate failed deployments.",
+    "/dashboard",
+  ],
+  [
+    CodeXml,
+    "Browser editor",
+    "Search files, edit multiple tabs and export your project as a ZIP.",
+    "/editor",
+  ],
+  [
+    PanelsTopLeft,
+    "Live preview",
+    "Run HTML, CSS and JavaScript side by side with console output.",
+    "/editor",
+  ],
+  [
+    Github,
+    "GitHub workspace",
+    "Open a repository by owner and name to explore its source.",
+    "/github-ide",
+  ],
+  [
+    SquareTerminal,
+    "Build logs",
+    "Follow the output of a build and locate the first failing step.",
+    "/dashboard",
+  ],
+  [
+    GitPullRequest,
+    "Code review",
+    "Inspect suggested changes before merging them into your branch.",
+    "/github-ide",
+  ],
+  [Cloud, "CloudOne IDE", "Copy your local workspace to a cloud project or import a GitHub repository.", "/cloud/dashboard"],
+  [Bot, "AI coding agent", "Explore a project and review code changes with a configured AI provider.", "/cloud/"],
+  [Server, "Docker deployments", "Connect a server, inspect deployment logs and check VM health.", "/cloud/settings"],
+] as const;
+
+export default function Index() {
   const { user } = useAuth();
-
   return (
-    <div className="min-h-screen bg-background relative">
-      <AnimatedBackground />
+    <div className="landing">
       <Navbar />
       <main>
         <HeroSection />
-        <StatsSection />
-        <DeploymentDemo />
-        <FeaturesGrid />
-        <div id="how-it-works">
-          <HowItWorksSection />
-        </div>
         <div id="tech">
-          <TechStackSection />
+          <div className="bound tech">
+            {tools.map(([Icon, label]) => (
+              <span key={label}>
+                <Icon />
+                {label}
+              </span>
+            ))}
+          </div>
         </div>
-        
-        {/* CTA Section */}
-        <section className="py-24 border-t border-border relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-t from-primary/5 to-transparent" />
-          <div className="container mx-auto px-6 text-center relative z-10">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">
-              Stop Debugging. Start <span className="text-primary">Shipping.</span>
-            </h2>
-            <p className="text-muted-foreground text-lg max-w-xl mx-auto mb-8">
-              Let <span className="text-primary font-semibold">Azure OpenAI Agents</span> handle your CI/CD failures while you focus on building features.
-            </p>
-            <div className="flex flex-col sm:flex-row justify-center gap-4">
-              {user ? (
-                <Link to="/dashboard">
-                  <button className="px-8 py-4 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg shadow-[var(--glow-primary)] transition-all">
-                    Go to Dashboard
-                  </button>
-                </Link>
-              ) : (
-                <button 
-                  onClick={() => {
-                    sessionStorage.setItem('guest_mode', 'true');
-                    window.location.href = '/dashboard';
-                  }}
-                  className="px-12 py-4 bg-primary hover:bg-primary/90 text-primary-foreground text-xl font-bold rounded-lg shadow-[var(--glow-primary)] transition-all"
-                >
-                  Try Now Free
-                </button>
-              )}
-            </div>
+        <section id="features" className="bound block-section">
+          <div className="eyebrow">
+            <CodeXml />
+            Developer tools
+          </div>
+          <h2>From build log to working code.</h2>
+          <div className="capabilities">
+            {features.map(([Icon, title, body, path]) => (
+              <Link
+                key={title}
+                to={path} reloadDocument={path.startsWith("/cloud/")}
+                onClick={() => {
+                  if (path === "/dashboard" && !user)
+                    sessionStorage.setItem("guest_mode", "true");
+                }}
+              >
+                <ArrowUpRight />
+                <Icon />
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </Link>
+            ))}
           </div>
         </section>
-        
-        {/* Footer */}
-        <footer className="py-8 border-t border-border">
-          <div className="container mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">
-              © 2024 ResurrectCI. Built for Autonomous DevOps.
-            </p>
-            <div className="flex items-center gap-6">
-              <a href="#" className="text-sm text-muted-foreground hover:text-foreground">
-                Documentation
-              </a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-foreground">
-                GitHub
-              </a>
-              <a href="#" className="text-sm text-muted-foreground hover:text-foreground">
-                Twitter
-              </a>
-            </div>
+        <section className="bound block-section" id="how-it-works">
+          <div className="eyebrow">
+            <ScanSearch />
+            How it works
           </div>
-        </footer>
+          <h2>Fix a failing build in three steps.</h2>
+          <ol>
+            {[
+              "Open a project and select a failed build to inspect its logs.",
+              "Compare the failing code with the suggested patch in the editor.",
+              "Run the relevant checks and review the changes before opening a pull request.",
+            ].map((step, i) => (
+              <li key={step}>
+                <span>0{i + 1}</span>
+                {step}
+              </li>
+            ))}
+          </ol>
+          <DashboardLink />
+        </section>
       </main>
+      <footer className="bound">
+        © {new Date().getFullYear()} ResurrectCI<Link to="/editor">Editor</Link>
+        <Link to="/github-ide">GitHub workspace</Link>
+      </footer>
     </div>
   );
-};
-
-export default Index;
+}

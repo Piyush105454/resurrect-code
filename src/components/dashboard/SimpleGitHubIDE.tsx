@@ -56,6 +56,7 @@ export function SimpleGitHubIDE() {
             <Github className="w-8 h-8 text-[#238636]" />
           </div>
           <h1 className="text-3xl font-bold mb-2">GitHub Code Editor</h1>
+          <a href="/editor" className="text-emerald-300 hover:underline">Open local editor without GitHub →</a>
           <p className="text-[#7d8590]">
             Open any GitHub repository in a full-featured code editor
           </p>

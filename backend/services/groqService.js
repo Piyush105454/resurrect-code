@@ -1,13 +1,15 @@
 const { Groq } = require('groq-sdk');
 const { Pool } = require('pg');
 
-const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY
-});
+let client;
+function getGroq() {
+  if (!process.env.GROQ_API_KEY) throw new Error('GROQ_API_KEY is required for AI reviews');
+  return client ??= new Groq({ apiKey: process.env.GROQ_API_KEY });
+}
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false }
+  ssl: process.env.DATABASE_URL && new URL(process.env.DATABASE_URL).host === "127.0.0.1:55432" ? false : { rejectUnauthorized: true }
 });
 
 /**
@@ -64,7 +66,7 @@ ${content}
 \`\`\`
 `;
 
-  const response = await retryWithBackoff(() => groq.chat.completions.create({
+  const response = await retryWithBackoff(() => getGroq().chat.completions.create({
     messages: [{ role: 'user', content: prompt }],
     model: 'openai/gpt-oss-120b',
     temperature: 0.1, // Low temp for structured analysis
@@ -112,7 +114,7 @@ async function getProjectContext(owner, repo, token) {
     const readmeContent = await response.text();
     
     // Quick summarize with Groq
-    const res = await groq.chat.completions.create({
+    const res = await getGroq().chat.completions.create({
        messages: [{ 
          role: 'user', 
          content: `You are a Senior Software Architect. Analyze and summarize this project README.md efficiently for system prompts. Focus on Purpose, Tech Stack, and High-level architecture in 3 paragraphs maximum:\n\n${readmeContent.substring(0, 4000)}` 
@@ -161,7 +163,7 @@ Guidelines:
 
   const formattedMessages = [systemPrompt, ...messages];
 
-  return retryWithBackoff(() => groq.chat.completions.create({
+  return retryWithBackoff(() => getGroq().chat.completions.create({
     messages: formattedMessages,
     model: 'openai/gpt-oss-120b',
     temperature: 0.7,
@@ -201,7 +203,7 @@ Format:
 }
 `;
 
-  const response = await retryWithBackoff(() => groq.chat.completions.create({
+  const response = await retryWithBackoff(() => getGroq().chat.completions.create({
     messages: [{ role: 'user', content: prompt }],
     model: 'openai/gpt-oss-120b',
     temperature: 0.1, // Low temp for structured analysis
@@ -245,7 +247,7 @@ Return **ONLY** the full file content inside a markdown code block.
 DO NOT include any explanation or markdown before/after the code block, EXCEPT the code block itself. All changes must be fully implemented, do not use place holders like "// rest of code goes here".
 `;
 
-  const response = await retryWithBackoff(() => groq.chat.completions.create({
+  const response = await retryWithBackoff(() => getGroq().chat.completions.create({
     messages: [{ role: 'user', content: prompt }],
     model: 'openai/gpt-oss-120b',
     temperature: 0.2, // Low temp for code generation

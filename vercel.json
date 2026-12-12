@@ -9,6 +9,8 @@
     }
   ],
   "rewrites": [
+    { "source": "/cloud", "destination": "/cloud/index.html" },
+    { "source": "/cloud/((?!api/|ws/|assets/|.*\\.).*)", "destination": "/cloud/index.html" },
     {
       "source": "/(.*)",
       "destination": "/index.html"

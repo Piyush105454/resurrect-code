@@ -12,6 +12,7 @@ const PORT = process.env.PORT || 5000;
 const allowedOrigins = [
   'http://localhost:8080',
   'http://localhost:5173',
+  'http://127.0.0.1:3000',
   'https://www.innoalaxy.in',
   'https://resurrect-code.vercel.app'
 ];
@@ -36,7 +37,7 @@ app.use(express.urlencoded({ extended: true }));
 // Database Pool (Neon)
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false }
+  ssl: process.env.DATABASE_URL && new URL(process.env.DATABASE_URL).host === "127.0.0.1:55432" ? false : { rejectUnauthorized: true }
 });
 
 // Startup migrations removed to prevent concurrent locking in serverless, use /api/admin/setup-table manually if needed.
@@ -599,6 +600,6 @@ ${reviewResult.issues.map((i, idx) => `${idx + 1}. **${i.severity.toUpperCase()}
 });
 
 if (require.main === module) {
-  app.listen(PORT, () => console.log(`🚀 ResurrectCI Backend running on http://localhost:${PORT}`));
+  app.listen(PORT, process.env.BIND_HOST, () => console.log(`🚀 ResurrectCI Backend running on http://localhost:${PORT}`));
 }
 module.exports = app;

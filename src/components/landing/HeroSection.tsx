@@ -1,83 +1,206 @@
-import { Button } from "@/components/ui/button";
-import { ArrowRight, Zap, GitBranch, Shield } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  CodeXml,
+  GitBranch,
+  GitPullRequest,
+  Braces,
+  Terminal,
+  CircleCheck,
+  CircleX,
+  FileDiff,
+  Sparkles,
+  Workflow,
+  RotateCcw,
+  Check,
+  Copy,
+} from "lucide-react";
 
+const steps = [
+  {
+    title: "Build log",
+    icon: Terminal,
+    lines: [
+      "$ npm run build",
+      "",
+      "> web@1.0.0 build",
+      "> tsc && vite build",
+      "",
+      "src/user.ts(3,10) · TS18048",
+      "'user.name' is possibly 'undefined'.",
+    ],
+    status: "Build failed",
+  },
+  {
+    title: "Proposed fix",
+    icon: FileDiff,
+    lines: [
+      "export function displayName(",
+      "  user: User",
+      ") {",
+      "-  return user.name.trim();",
+      "+  return user.name?.trim()",
+      '+    || "Guest";',
+      "}",
+    ],
+    status: "Patch ready for review",
+  },
+  {
+    title: "Checks",
+    icon: CircleCheck,
+    lines: [
+      "$ npm test",
+      "",
+      "✓ Trims whitespace",
+      "✓ Handles missing names",
+      "✓ Falls back on empty strings",
+      "",
+      "3 tests passed",
+    ],
+    status: "All checks passed",
+  },
+];
 export function HeroSection() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-
-  const handleTryNow = () => {
-    sessionStorage.setItem('guest_mode', 'true');
-    navigate('/dashboard');
-  };
-
+  const [active, select] = useState(1);
+  const [copied, setCopied] = useState(false);
+  const step = steps[active];
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-16">
-      {/* Animated background grid */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,hsl(var(--border))_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--border))_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_110%)]" />
-      
-      {/* Glowing orbs */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/20 rounded-full blur-[128px] animate-pulse" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent/20 rounded-full blur-[128px] animate-pulse delay-1000" />
-      
-      <div className="relative z-10 container mx-auto px-6 text-center">
-      
-        
-        {/* Main heading */}
-        <h1 className="text-5xl md:text-7xl font-bold mb-6 tracking-tight">
-          <span className="text-foreground">Build Failed?</span>
-          <br />
-          <span className="bg-gradient-to-r from-primary via-accent-foreground to-primary bg-clip-text text-transparent">
-            We Resurrect It.
-          </span>
-        </h1>
-        
-        {/* Subtitle */}
-        <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto mb-12">
-          Harnessing <span className="text-primary font-semibold">Azure OpenAI</span> and 
-          multi-agent orchestration to detect, analyze, and autonomously fix CI/CD failures 
-          before you even notice them.
-        </p>
-        
-        {/* CTA Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
-          {user ? (
-            <Button 
-              onClick={() => navigate('/dashboard')}
-              size="lg" 
-              className="group bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-6 text-lg font-semibold shadow-[var(--glow-primary)]"
-            >
-              Open Dashboard
-              <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-            </Button>
-          ) : (
-            <Button 
-              onClick={handleTryNow}
-              size="lg" 
-              className="group bg-primary hover:bg-primary/90 text-primary-foreground px-12 py-6 text-xl font-bold shadow-[var(--glow-primary)]"
-            >
-              Try Now Free
-              <ArrowRight className="ml-2 w-6 h-6 group-hover:translate-x-1 transition-transform" />
-            </Button>
-          )}
+    <section className="hero bound">
+      <div>
+        <div className="eyebrow">
+          <Workflow /> AI for CI/CD
         </div>
-        
-        {/* Feature pills */}
-        <div className="flex flex-wrap justify-center gap-4">
-          {[
-            { icon: GitBranch, text: "Auto-creates fix branches" },
-            { icon: Shield, text: "Zero downtime recovery" },
-            { icon: Zap, text: "AI-powered debugging" },
-          ].map((feature, i) => (
-            <div
-              key={i}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-card border border-border"
+        <h1>
+          Build failed?
+          <br />
+          <span>Bring it back.</span>
+        </h1>
+        <p>
+          Trace a broken build to the line that caused it. Review an
+          AI‑suggested fix, test it, and ship a pull request from one workspace.
+        </p>
+        <div className="actions">
+          <Link className="launch" to="/editor">
+            <CodeXml />
+            Open editor
+          </Link>
+          <a className="outline-link" href="#how-it-works">
+            How it works
+            <ArrowRight />
+          </a>
+        </div>
+        <small>Start coding in your browser. No sign-in required.</small>
+      </div>
+      <div className="art">
+        <div className="tile braces">
+          <Braces />
+        </div>
+        <div className="tile branch">
+          <GitBranch />
+        </div>
+        <div className="tile pull">
+          <GitPullRequest />
+        </div>
+        <div className="example">
+          <div className="window">
+            <i />
+            <i />
+            <i />
+            <span>src/user.ts</span>
+            <em>DEMO</em>
+          </div>
+          <div className="switch">
+            {steps.map(({ title, icon: Icon }, i) => (
+              <button
+                key={title}
+                aria-pressed={active === i}
+                onClick={() => {
+                  select(i);
+                  setCopied(false);
+                }}
+              >
+                <Icon />
+                {title}
+              </button>
+            ))}
+          </div>
+          <div className="snippet" aria-live="polite">
+            {step.lines.map((line, i) => (
+              <div
+                key={i}
+                className={
+                  line.startsWith("-")
+                    ? "minus"
+                    : /^[+✓]/.test(line)
+                      ? "plus"
+                      : ""
+                }
+              >
+                <b>{i + 1}</b>
+                {line
+                  .split(/(export|function|return|User|displayName|"Guest")/g)
+                  .map((token, k) => (
+                    <span
+                      key={k}
+                      className={
+                        k % 2 === 0
+                          ? ""
+                          : token === "User" || token === "displayName"
+                            ? "blue"
+                            : "purple"
+                      }
+                    >
+                      {token}
+                    </span>
+                  ))}
+              </div>
+            ))}
+          </div>
+          <div className="result">
+            {active === 0 ? (
+              <CircleX color="#ff808f" />
+            ) : active === 1 ? (
+              <Sparkles />
+            ) : (
+              <CircleCheck />
+            )}
+            {step.status}
+            <button
+              aria-label="Restart demo"
+              title="Restart demo"
+              onClick={() => {
+                select(0);
+                setCopied(false);
+              }}
             >
-              <feature.icon className="w-4 h-4 text-primary" />
-              <span className="text-sm text-muted-foreground">{feature.text}</span>
-            </div>
-          ))}
+              <RotateCcw />
+            </button>
+            {active === 1 && (
+              <button
+                aria-label="Copy corrected code"
+                title="Copy corrected code"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(
+                      step.lines
+                        .filter((s) => !s.startsWith("-"))
+                        .map((s) => s.replace(/^\+/, ""))
+                        .join("\n"),
+                    );
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1800);
+                  } catch {
+                    window.alert(
+                      "Clipboard unavailable. Select the code to copy it manually.",
+                    );
+                  }
+                }}
+              >
+                {copied ? <Check /> : <Copy />}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </section>

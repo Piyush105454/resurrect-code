@@ -1376,6 +1376,8 @@ export default function Dashboard() {
         {/* Top Header with Search and Status */}
         <div className="h-14 bg-[#161b22] border-b border-[#30363d] flex items-center justify-between px-6 flex-shrink-0">
           <div className="flex items-center gap-4 flex-1">
+            <a href="/cloud/dashboard" className="text-sm text-emerald-300 hover:underline">CloudOne</a>
+            <a href="/editor" className="text-sm text-emerald-300 hover:underline">Editor</a>
             <Input
               placeholder="Search files, projects, or commands..."
               className="flex-1 max-w-md bg-[#0d1117] border-[#30363d] text-white placeholder:text-[#7d8590]"
