@@ -1,5 +1,5 @@
 import type { ProjectFile } from '../../types';
-import { getFileIcon } from '../../utils/language';
+import FileGlyph from './FileGlyph';
 
 export interface OpenTab {
   file: ProjectFile;
@@ -21,7 +21,7 @@ export default function EditorTabs({ tabs, activeFileId, onTabSelect, onTabClose
   return (
     <div className="flex flex-col flex-shrink-0">
       {/* Tab strip */}
-      <div className="flex items-stretch overflow-x-auto" style={{ background: '#252526', height: 35 }}>
+      <div className="flex items-stretch overflow-x-auto" style={{ background: '#14151f', height: 39 }}>
         {tabs.map((tab) => {
           const isActive = tab.file.id === activeFileId;
           return (
@@ -34,13 +34,13 @@ export default function EditorTabs({ tabs, activeFileId, onTabSelect, onTabClose
                 padding: '0 6px 0 10px',
                 minWidth: 100,
                 maxWidth: 200,
-                background: isActive ? '#1e1e1e' : '#2d2d2d',
+                background: isActive ? '#0e0f17' : '#151620',
                 color: isActive ? '#ffffff' : '#969696',
-                borderRight: '1px solid #252526',
+                borderRight: '1px solid #14151f',
               }}
             >
-              {isActive && <span className="absolute left-0 right-0 top-0" style={{ height: 1, background: '#007acc' }} />}
-              <span className="text-[13px] leading-none flex-shrink-0">{getFileIcon(tab.file.name, false)}</span>
+              {isActive && <span className="absolute left-0 right-0 top-0" style={{ height: 1, background: '#936dff' }} />}
+              <span className="text-[13px] leading-none flex-shrink-0"><FileGlyph name={tab.file.name}/></span>
               <span className="truncate flex-1 text-[13px]">{tab.file.name}</span>
               <button
                 onClick={e => { e.stopPropagation(); onTabClose(tab.file.id); }}
@@ -64,7 +64,7 @@ export default function EditorTabs({ tabs, activeFileId, onTabSelect, onTabClose
       {/* Breadcrumbs */}
       {activeTab && (
         <div className="flex items-center gap-0.5 px-4 flex-shrink-0 overflow-hidden"
-          style={{ height: 22, background: '#1e1e1e', color: '#a9a9a9', fontSize: 12 }}>
+          style={{ height: 30, background: '#0e0f17', color: '#a9a9a9', fontSize: 12 }}>
           {activeTab.file.path.split('/').map((segment, i, arr) => (
             <span key={i} className="flex items-center gap-0.5">
               {i > 0 && (
@@ -72,7 +72,7 @@ export default function EditorTabs({ tabs, activeFileId, onTabSelect, onTabClose
                   <path d="M10.072 8.024L5.715 12.380l-.618-.620L8.837 8.024l-3.740-3.737.618-.620z" />
                 </svg>
               )}
-              <span className="truncate" style={{ color: i === arr.length - 1 ? '#cccccc' : undefined }}>{segment}</span>
+              <span className="truncate" style={{ color: i === arr.length - 1 ? '#c6c8da' : undefined }}>{segment}</span>
             </span>
           ))}
         </div>

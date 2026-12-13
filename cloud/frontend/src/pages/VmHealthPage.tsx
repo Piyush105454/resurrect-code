@@ -92,7 +92,7 @@ export default function VmHealthPage() {
           <div className="border border-neutral-800 rounded-lg py-16 text-center">
             <p className="text-sm text-neutral-300">No VM connected</p>
             <p className="text-sm text-neutral-500 mt-1">Connect your AWS VM to see its health.</p>
-            <Link to="/settings" className="inline-flex mt-5 h-8 px-3 items-center rounded-md bg-white text-black text-sm font-medium hover:bg-neutral-200">
+            <Link to="/settings#ssh" className="inline-flex mt-5 h-8 px-3 items-center rounded-md bg-white text-black text-sm font-medium hover:bg-neutral-200">
               Connect VM
             </Link>
           </div>
@@ -188,7 +188,7 @@ export default function VmHealthPage() {
                     <div className="min-w-0 flex-1">
                       {c.projectId
                         ? <Link to={`/deployments/${c.projectId}`} className="font-medium hover:underline">{c.projectName}</Link>
-                        : <span className="font-medium">Not managed by CloudOne</span>}
+                        : <span className="font-medium">Not managed by ResurrectCI</span>}
                       <p className="text-xs text-neutral-500 font-mono truncate">{c.name}</p>
                     </div>
                     <span className="hidden sm:block w-40 text-xs text-neutral-500 truncate">{c.status}</span>

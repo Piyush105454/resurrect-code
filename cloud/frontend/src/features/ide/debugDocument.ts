@@ -29,7 +29,7 @@ function browserConsole() {
   parent.postMessage('cloudforge-debug-ready', '*', [channel.port2]);
 }
 
-export function makeDebugDocument(file: ProjectFile, files: ProjectFile[]) {
+export function makeDebugDocument(file: ProjectFile, files: ProjectFile[], isolated=false) {
   const doc = new DOMParser().parseFromString(file.content, 'text/html');
   const base = new URL(file.path, 'https://project.invalid/');
   function localFile(spec: string) {
@@ -47,6 +47,7 @@ export function makeDebugDocument(file: ProjectFile, files: ProjectFile[]) {
   const policy = doc.createElement('meta');
   policy.httpEquiv = 'Content-Security-Policy';
   policy.content = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: https:; style-src 'unsafe-inline' data: https:; img-src data: https:; font-src data: https:; form-action 'none'";
+  if (isolated) policy.content = "default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline' data:; img-src data: blob:; form-action 'none'";
   const baseTag = doc.createElement('base');
   baseTag.href = base.href;
   const bridge = doc.createElement('script');

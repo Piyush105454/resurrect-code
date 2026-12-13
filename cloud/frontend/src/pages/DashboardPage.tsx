@@ -51,13 +51,13 @@ export default function DashboardPage() {
   const [notice, setNotice] = useState<{ text: string; ok: boolean } | null>(null);
 
   const [showCreate, setShowCreate] = useState(false);
-  const [showImport, setShowImport] = useState(false);
+  const [showImport, setShowImport] = useState(searchParams.get('import') === 'github');
   const [showNewMenu, setShowNewMenu] = useState(false);
 
   const [search, setSearch] = useState('');
   const [view, setView] = useState<View>(() => (localStorage.getItem('cf-dashboard-view') === 'list' ? 'list' : 'grid'));
   const searchRef = useRef<HTMLInputElement>(null);
-  const importDeployStarted = useRef<Set<string>>(new Set());
+
 
   // GitHub OAuth callback result
   useEffect(() => {
@@ -104,23 +104,12 @@ export default function DashboardPage() {
     localStorage.setItem('cf-dashboard-view', v);
   }
 
-  /** Import finished: start the first deployment, then open the project page. */
-  async function handleImported(project: Project, alreadyImported: boolean) {
-    setShowImport(false);
-    // Already imported: open the existing project. No new card, no extra deploy.
-    if (alreadyImported) { navigate(`/deployments/${project.id}`); return; }
-    if (importDeployStarted.current.has(project.id)) return; // never start the first deploy twice
-    importDeployStarted.current.add(project.id);
-    setProjects((prev) => (prev.some((p) => p.id === project.id) ? prev : [project, ...prev]));
-    let deployError: string | null = null;
-    try { await deploymentService.deploy(project.id); }
-    catch (err) { deployError = (err as Error).message; }
-    navigate(`/deployments/${project.id}`, { state: { deployError } });
+  function handleImported(project: Project) {
+    navigate('/projects/' + project.id);
   }
 
   function handleCreated(project: Project) {
-    setProjects((prev) => [project, ...prev]);
-    setShowCreate(false);
+    navigate('/projects/' + project.id);
   }
 
   const q = search.trim().toLowerCase();
@@ -141,7 +130,7 @@ export default function DashboardPage() {
         <>
           <GitHubMenu connected={githubConnected} login={githubLogin}
             onDisconnected={() => { setGithubConnected(false); setGithubLogin(null); }} />
-          <Link to="/settings" className="flex items-center gap-2 h-8 px-3 rounded-md border border-neutral-800 text-sm text-neutral-300 hover:bg-neutral-900">
+          <Link to="/settings#ssh" className="flex items-center gap-2 h-8 px-3 rounded-md border border-neutral-800 text-sm text-neutral-300 hover:bg-neutral-900">
             <span className={`w-1.5 h-1.5 rounded-full ${vmDot}`} />
             {vmLabel}
           </Link>
@@ -155,12 +144,12 @@ export default function DashboardPage() {
       )}
 
       <main className="max-w-6xl mx-auto px-6 py-8">
-        <LocalImport />
+        <LocalImport expanded={searchParams.get('import') === 'local'} />
         {vm?.status === 'connected' && <VmHealthStrip />}
 
         {/* Toolbar */}
         <div className="flex items-center gap-2 mb-6">
-          <div className="relative flex-1">
+          <div className="relative min-w-0 flex-1">
             <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
             <input
               ref={searchRef}
@@ -172,7 +161,7 @@ export default function DashboardPage() {
             <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-neutral-500 border border-neutral-800 rounded px-1.5 py-px">/</kbd>
           </div>
 
-          <div className="flex h-9 border border-neutral-800 rounded-md overflow-hidden">
+          <div className="hidden sm:flex h-9 border border-neutral-800 rounded-md overflow-hidden">
             <ViewButton active={view === 'grid'} onClick={() => changeView('grid')} title="Grid">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /></svg>
             </ViewButton>
@@ -186,7 +175,7 @@ export default function DashboardPage() {
               onClick={() => setShowNewMenu((v) => !v)}
               className="h-9 px-3 text-sm font-medium rounded-md bg-white text-black hover:bg-neutral-200"
             >
-              Add New
+              New project
             </button>
             {showNewMenu && (
               <>
@@ -259,7 +248,7 @@ export default function DashboardPage() {
       {showCreate && <CreateProjectModal onClose={() => setShowCreate(false)} onCreated={handleCreated} />}
       {showImport && (
         <ImportRepoModal githubConnected={githubConnected} onClose={() => setShowImport(false)} onImported={handleImported}
-          onOpenExisting={(id) => { setShowImport(false); navigate(`/deployments/${id}`); }} />
+          onOpenExisting={(id) => { setShowImport(false); navigate(`/projects/${id}`); }} />
       )}
     </AppShell>
   );
@@ -417,7 +406,7 @@ function ProjectCard({ project, source, onOpen, onIde }: ItemProps) {
         </div>
         <button onClick={(e) => { e.stopPropagation(); onIde(); }}
           className="h-7 px-2.5 text-xs rounded-md border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white flex-shrink-0">
-          Open IDE
+          Editor
         </button>
       </div>
 
@@ -466,7 +455,7 @@ function ProjectRow({ project, source, onOpen, onIde }: ItemProps) {
       <span className="hidden sm:block w-16 text-xs text-neutral-500 text-right">{shortDate(project.updatedAt)}</span>
       <button onClick={(e) => { e.stopPropagation(); onIde(); }}
         className="h-7 px-2.5 text-xs rounded-md border border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-white">
-        Open IDE
+        Editor
       </button>
     </div>
   );

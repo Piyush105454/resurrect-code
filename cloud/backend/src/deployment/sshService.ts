@@ -8,10 +8,10 @@ import { encryptField, decryptField } from '../utils/crypto';
  * SSH service — manages SSH connections to user-provided AWS VMs.
  *
  * Why SSH instead of running containers locally?
- * The user owns the VM (AWS EC2). CloudOne connects to it via SSH
+ * The user owns the VM (AWS EC2). ResurrectCI connects to it via SSH
  * and runs commands on it. This means:
  * - User pays their own AWS bill (free tier = $0)
- * - CloudOne never touches user's production environment directly
+ * - ResurrectCI never touches user's production environment directly
  * - User can inspect, debug, or manage their VM independently
  * - Full isolation — each user's projects run on their own VM
  *
@@ -22,8 +22,8 @@ import { encryptField, decryptField } from '../utils/crypto';
  *
  * SSH connection flow:
  * 1. User creates EC2 instance → downloads .pem file
- * 2. User pastes .pem content into CloudOne settings
- * 3. CloudOne stores it, tests connection, marks status = 'connected'
+ * 2. User pastes .pem content into ResurrectCI settings
+ * 3. ResurrectCI stores it, tests connection, marks status = 'connected'
  * 4. On deploy: SSH → run setup commands → start container → return URL
  */
 
@@ -146,7 +146,7 @@ async function executeSSH(host: string, port: number, username: string, privateK
     } catch (err) {
       if (!(err instanceof TransientHandshakeError)) throw err;
       if (attempt >= CONNECTION_ATTEMPTS) {
-        throw new Error(`SSH handshake to the VM failed after ${attempt} attempts (${err.message}). Check VM health and SSH reachability from the CloudOne backend.`);
+        throw new Error(`SSH handshake to the VM failed after ${attempt} attempts (${err.message}). Check VM health and SSH reachability from the ResurrectCI backend.`);
       }
       const delay = attempt * 2000;
       const message = `SSH handshake interrupted (${err.message}). Reconnecting in ${delay / 1000}s, attempt ${attempt + 1}/${CONNECTION_ATTEMPTS}.`;
@@ -164,7 +164,7 @@ export function runSSH(
   return executeSSH(host, port, username, privateKey, { command, timeoutMs, onOutput }, onRetry);
 }
 
-/** Upload a repo archive to a CloudOne-generated path and verify its byte count. */
+/** Upload a repo archive to a ResurrectCI-generated path and verify its byte count. */
 export async function uploadBuffer(
   host: string, port: number, username: string, privateKey: string,
   remotePath: string, data: Buffer,

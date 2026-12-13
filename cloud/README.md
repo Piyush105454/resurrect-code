@@ -1,4 +1,7 @@
-# CloudOne AI
+# ResurrectCI workspace internals
+
+For setup, routes, and account configuration, use the [root README](../README.md). The original infrastructure notes below describe the architecture before the frontends were combined.
+
 
 CloudOne AI is a browser-based cloud IDE. You create a project (or import one from GitHub), edit it in a VS Code-style editor, run it in a Docker container, use a real terminal inside that container, ask an AI agent to change the code, and deploy it as a long-running container, either on your own machine or on an AWS EC2 VM over SSH.
 

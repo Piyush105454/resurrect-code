@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { vmService } from '../services/vmService';
 import type { VMConnection } from '../services/vmService';
 import { githubService } from '../services/githubService';
@@ -12,11 +12,11 @@ import { GitHubIcon } from '../features/projects/ImportRepoModal';
  * Settings: GitHub account and AWS VM connection, in the dashboard's sidebar layout.
  */
 export default function SettingsPage() {
+  const ssh = useLocation().hash === '#ssh';
   return (
-    <AppShell title="Settings">
+    <AppShell title={ssh ? 'AWS & SSH' : 'Settings'}>
       <main className="max-w-3xl mx-auto px-6 py-8 space-y-6">
-        <GitHubSection />
-        <VmSection />
+        {ssh ? <VmSection /> : <GitHubSection />}
       </main>
     </AppShell>
   );
@@ -74,7 +74,8 @@ function GitHubSection() {
     setSearchParams({}, { replace: true });
     queueMicrotask(() => {
       if (connected) setOk('GitHub connected.');
-      else setError(`GitHub connection failed: ${err}`);
+      else if (err==='not_configured') setError('GitHub sign-in needs a GitHub OAuth app. Configure GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET on the workspace server, then restart it.');
+      else setError('GitHub connection failed. Please reconnect.');
     });
   }, [searchParams, setSearchParams]);
 
@@ -195,8 +196,8 @@ function VmSection() {
 
   return (
     <Section
-      title="AWS VM"
-      description="The EC2 server your projects deploy to. CloudOne connects over SSH and installs Docker and Nginx on it."
+      title="Connect an EC2 instance"
+      description="The EC2 server your projects deploy to. ResurrectCI connects over SSH and installs Docker and Nginx on it."
     >
       <div className="space-y-5">
         {vm && (
@@ -262,7 +263,7 @@ function VmSection() {
               <li>Choose Ubuntu Server 22.04 LTS or newer.</li>
               <li>Instance type: t3.small or larger. A 1 GB instance (t2/t3.micro) can't build most React or Next.js apps.</li>
               <li>Create a key pair and download the <code className="text-neutral-200">.pem</code> file.</li>
-              <li>Security group: allow SSH (22), HTTP (80) and Custom TCP 4000–4100 from anywhere.</li>
+              <li>Limit SSH access to the deployment server and open only the application ports that need public access.</li>
               <li>Launch it, copy the Public IPv4 address, and paste it above with the key.</li>
             </ol>
           )}

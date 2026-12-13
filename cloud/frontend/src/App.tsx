@@ -1,56 +1,103 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './features/auth/AuthContext';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AuthProvider } from './features/auth/AuthProvider';
+import { useAuth } from './features/auth/AuthContext';
 import AuthGuard from './features/auth/AuthGuard';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
-import DashboardPage from './pages/DashboardPage';
-import IDEPage from './pages/IDEPage';
-import DeploymentPage from './pages/DeploymentPage';
-import SettingsPage from './pages/SettingsPage';
-import VmHealthPage from './pages/VmHealthPage';
 import NotFoundPage from './pages/NotFoundPage';
 
-/**
- * PublicOnlyRoute — redirects authenticated users away from login/register.
- * No point showing the login page to someone already logged in.
- */
-function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
-  if (loading) return null;
-  if (user) return <Navigate to="/dashboard" replace />;
-  return <>{children}</>;
+const Projects = lazy(() => import('./pages/DashboardPage'));
+const Editor = lazy(() => import('./pages/IDEPage'));
+const Deployment = lazy(() => import('./pages/DeploymentPage'));
+const Settings = lazy(() => import('./pages/SettingsPage'));
+const Health = lazy(() => import('./pages/VmHealthPage'));
+const Checks = lazy(() => import('./pages/ChecksPage'));
+
+// Keep existing project, deployment and OAuth callback bookmarks functional.
+function PreviousLink() {
+  const { pathname, search, hash } = useLocation();
+  return <Navigate replace to={{ pathname: pathname.slice(6) || '/', search, hash }} />;
 }
 
-function AppRoutes() {
-  return (
-    <Routes>
-      {/* Public */}
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
-      <Route path="/register" element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />
-
-      {/* Protected */}
-      <Route path="/dashboard" element={<AuthGuard><DashboardPage /></AuthGuard>} />
-      <Route path="/projects/:id" element={<AuthGuard><IDEPage /></AuthGuard>} />
-      <Route path="/deployments/:id" element={<AuthGuard><DeploymentPage /></AuthGuard>} />
-      <Route path="/settings" element={<AuthGuard><SettingsPage /></AuthGuard>} />
-      <Route path="/vm" element={<AuthGuard><VmHealthPage /></AuthGuard>} />
-
-      {/* 404 */}
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
-  );
+function Account({ register = false }: { register?: boolean }) {
+  const { loading, user } = useAuth();
+  const { state } = useLocation();
+  if (loading) return <Loading />;
+  if (user) return <Navigate replace to={state?.returnTo || '/dashboard'} />;
+  return register ? <RegisterPage /> : <LoginPage />;
 }
 
-function App() {
+function Loading() {
+  return <div className="grid h-dvh place-items-center text-sm text-neutral-400">Opening workspace…</div>;
+}
+
+export default function App() {
   return (
-    <BrowserRouter basename="/cloud">
+    <BrowserRouter>
       <AuthProvider>
-        <AppRoutes />
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/cloud/*" element={<PreviousLink />} />
+            <Route path="/editor" element={<Editor />} />
+            <Route path="/auth" element={<Navigate to="/login" replace />} />
+            <Route path="/login" element={<Account />} />
+            <Route path="/register" element={<Account register />} />
+            <Route path="/github-ide" element={<Navigate to="/dashboard?import=github" replace />} />
+            <Route
+              path="/dashboard"
+              element={
+                <AuthGuard>
+                  <Projects />
+                </AuthGuard>
+              }
+            />
+            <Route
+              path="/checks"
+              element={
+                <AuthGuard>
+                  <Checks />
+                </AuthGuard>
+              }
+            />
+            <Route
+              path="/projects/:id"
+              element={
+                <AuthGuard>
+                  <Editor />
+                </AuthGuard>
+              }
+            />
+            <Route
+              path="/deployments/:id"
+              element={
+                <AuthGuard>
+                  <Deployment />
+                </AuthGuard>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <AuthGuard>
+                  <Settings />
+                </AuthGuard>
+              }
+            />
+            <Route
+              path="/vm"
+              element={
+                <AuthGuard>
+                  <Health />
+                </AuthGuard>
+              }
+            />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );
 }
-
-export default App;

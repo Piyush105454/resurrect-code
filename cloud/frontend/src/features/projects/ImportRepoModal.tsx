@@ -6,7 +6,7 @@ import type { Project } from '../../types';
 interface Props {
   githubConnected: boolean;
   onClose: () => void;
-  /** alreadyImported: the repo had a project already; open it instead of starting a deploy. */
+  /** alreadyImported: the repo had a project already; open it in the editor. */
   onImported: (project: Project, alreadyImported: boolean) => void;
   /** Open an existing project (repo already imported). */
   onOpenExisting: (projectId: string) => void;
@@ -265,7 +265,7 @@ export default function ImportRepoModal({ githubConnected, onClose, onImported, 
           <div className="px-6 py-4 border-t border-neutral-800 flex justify-end">
             <button onClick={handleImport} disabled={importing || !name.trim()}
               className="bg-white text-black text-sm font-medium px-5 py-2 rounded-md hover:bg-neutral-200 disabled:opacity-50 disabled:cursor-not-allowed">
-              {importing ? 'Importing…' : 'Deploy'}
+              {importing ? 'Importing…' : 'Import & open'}
             </button>
           </div>
         )}

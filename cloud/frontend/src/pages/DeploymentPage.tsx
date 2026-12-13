@@ -1,3 +1,4 @@
+import AppShell from '../components/AppShell';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { projectService } from '../services/projectService';
@@ -53,8 +54,8 @@ export default function DeploymentPage() {
 
   if (!source) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-neutral-950 flex items-center justify-center">
+        <div className="w-6 h-6 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -87,14 +88,14 @@ function IdeDeploymentPage() {
       projectService.getProject(projectId),
       deploymentService.list(projectId),
       githubService.getStatus(),
-      githubService.getGitStatus(projectId),
-    ]).then(([proj, deps, ghStatus, { linkedRepo: repo }]) => {
+      deploymentService.getSource(projectId),
+    ]).then(([proj, deps, ghStatus, { repo }]) => {
       if(cancelled) return;
       setProject(proj);
       setDeployments(deps);
       setGithubConnected(ghStatus.connected);
       setGithubLogin(ghStatus.login);
-      setLinkedRepo(repo?.githubRepo ?? null);
+      setLinkedRepo(repo);
       setLiveUrl(deps.find(d=>d.status==='running')?.url ?? null);
       const latest=deps[0];
       if (latest && (latest.status==='pending'||latest.status==='building')) {
@@ -196,38 +197,23 @@ function IdeDeploymentPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-neutral-950 flex items-center justify-center">
+        <div className="w-6 h-6 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white">
-      {/* Navbar */}
-      <nav className="border-b border-gray-800 px-6 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Link to="/dashboard" className="text-gray-500 hover:text-white text-sm transition-colors">
-            ← Dashboard
-          </Link>
-          <span className="text-gray-700">·</span>
-          <span className="font-semibold">{project?.name}</span>
-          <span className="text-xs bg-gray-800 text-gray-400 px-2 py-0.5 rounded">
-            {project?.language}
-          </span>
-        </div>
-        <Link to={`/projects/${projectId}`}
-          className="text-sm text-gray-400 hover:text-white transition-colors">
-          Open IDE →
-        </Link>
-      </nav>
-
+    <AppShell title={project?.name} headerRight={<>
+      <Link className="text-neutral-300 hover:underline" to={'/checks?project='+projectId}>Builds &amp; reviews</Link>
+      <Link className="action" to={'/projects/'+projectId}>Open editor</Link>
+    </>}>
       <main className="max-w-3xl mx-auto px-6 py-10 space-y-8">
 
         {/* Page title */}
         <div>
           <h1 className="text-2xl font-bold mb-1">Deploy {project?.name}</h1>
-          <p className="text-gray-400 text-sm">
+          <p className="text-neutral-400 text-sm">
             Your project will be built, containerized, and deployed to a live URL.
           </p>
         </div>
@@ -235,34 +221,34 @@ function IdeDeploymentPage() {
         {projectId && <CustomDomains key={projectId} projectId={projectId} productionId={deployments.find(d => d.status === 'running')?.id} />}
 
         {/* GitHub connection status */}
-        <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
+        <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-5">
           <h2 className="font-semibold mb-3 flex items-center gap-2">
             <GitHubIcon />
             GitHub Integration
           </h2>
           {githubConnected ? (
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap gap-2 items-center justify-between">
               <div className="flex items-center gap-3">
                 <span className="w-2 h-2 rounded-full bg-green-400" />
                 <div>
                   <p className="text-sm">Connected as <strong>{githubLogin}</strong></p>
                   {linkedRepo ? (
                     <a href={`https://github.com/${linkedRepo}`} target="_blank" rel="noopener noreferrer"
-                      className="text-xs text-indigo-400 hover:text-indigo-300">
+                      className="text-xs text-violet-400 hover:text-violet-300">
                       {linkedRepo} ↗
                     </a>
                   ) : (
-                    <p className="text-xs text-gray-500">Repairs use this project’s internal Git history.</p>
+                    <p className="text-xs text-neutral-500">Repairs use this project’s internal Git history.</p>
                   )}
                 </div>
               </div>
             </div>
           ) : (
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-gray-400">Connect GitHub to publish validated repairs to a linked repository.</p>
+            <div className="flex flex-wrap gap-2 items-center justify-between">
+              <p className="text-sm text-neutral-400">Connect GitHub to publish validated repairs to a linked repository.</p>
               <button
                 onClick={() => githubService.startOAuth()}
-                className="text-sm bg-gray-800 hover:bg-gray-700 border border-gray-700 px-4 py-2 rounded-lg transition-colors flex items-center gap-2">
+                className="text-sm bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 px-4 py-2 rounded-lg transition-colors flex items-center gap-2">
                 <GitHubIcon />
                 Connect GitHub
               </button>
@@ -271,11 +257,11 @@ function IdeDeploymentPage() {
         </div>
 
         {/* Deploy button */}
-        <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
-          <div className="flex items-center justify-between mb-4">
+        <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-5">
+          <div className="flex flex-wrap gap-2 items-center justify-between mb-4">
             <div>
               <h2 className="font-semibold">Deploy to Production</h2>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-xs text-neutral-500 mt-0.5">
                 Builds your project and runs it on a live URL
               </p>
             </div>
@@ -300,7 +286,7 @@ function IdeDeploymentPage() {
 
           {/* Deployment steps — shown while deploying */}
           {(deploying || liveUrl || deployError) && (
-            <div className="space-y-2 mt-4 pt-4 border-t border-gray-800">
+            <div className="space-y-2 mt-4 pt-4 border-t border-neutral-800">
               {steps.map((step, i) => (
                 <div key={i} className="flex items-center gap-3">
                   <StepIndicator status={step.status} />
@@ -308,7 +294,7 @@ function IdeDeploymentPage() {
                     step.status === 'done' ? 'text-green-400' :
                     step.status === 'running' ? 'text-white' :
                     step.status === 'failed' ? 'text-red-400' :
-                    'text-gray-500'
+                    'text-neutral-500'
                   }`}>
                     {step.label}
                   </span>
@@ -333,7 +319,7 @@ function IdeDeploymentPage() {
             </div>
             <div className="flex items-center gap-2">
               <a href={liveUrl} target="_blank" rel="noopener noreferrer"
-                className="flex-1 bg-gray-950 border border-gray-700 rounded-lg px-4 py-2.5 text-sm font-mono text-indigo-300 hover:text-indigo-200 truncate transition-colors">
+                className="flex-1 bg-neutral-950 border border-neutral-700 rounded-lg px-4 py-2.5 text-sm font-mono text-violet-300 hover:text-violet-200 truncate transition-colors">
                 {liveUrl}
               </a>
               <button onClick={copyUrl}
@@ -342,7 +328,7 @@ function IdeDeploymentPage() {
                 {copied ? '✓ Copied' : 'Copy URL'}
               </button>
               <a href={liveUrl} target="_blank" rel="noopener noreferrer"
-                className="flex-shrink-0 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-sm font-medium transition-colors">
+                className="flex-shrink-0 px-4 py-2.5 bg-violet-600 hover:bg-violet-500 rounded-lg text-sm font-medium transition-colors">
                 Visit →
               </a>
             </div>
@@ -352,10 +338,10 @@ function IdeDeploymentPage() {
         {/* Build log */}
         <RepairHistory logs={logs} />
         {logs.length > 0 && (
-          <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-gray-800 flex items-center justify-between">
-              <span className="text-sm font-medium text-gray-400">Build Log</span>
-              <span className="text-xs text-gray-600">{logs.length} lines</span>
+          <div className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-neutral-800 flex flex-wrap gap-2 items-center justify-between">
+              <span className="text-sm font-medium text-neutral-400">Build Log</span>
+              <span className="text-xs text-neutral-600">{logs.length} lines</span>
             </div>
             <div ref={logsRef}
               className="p-4 overflow-y-auto max-h-64 font-mono text-xs"
@@ -377,18 +363,18 @@ function IdeDeploymentPage() {
 
         {/* Deployment history */}
         {deployments.length > 0 && (
-          <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
-            <div className="px-5 py-3 border-b border-gray-800">
+          <div className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden">
+            <div className="px-5 py-3 border-b border-neutral-800">
               <h2 className="font-semibold text-sm">Deployment History</h2>
             </div>
-            <div className="divide-y divide-gray-800">
+            <div className="divide-y divide-neutral-800">
               {deployments.map(d => (
-                <div key={d.id} className="px-5 py-3 flex items-center justify-between">
+                <div key={d.id} className="px-5 py-3 flex flex-wrap gap-2 items-center justify-between">
                   <div className="flex items-center gap-3">
                     <StatusDot status={d.status} />
                     <div>
                       <p className="text-sm font-medium">v{d.version}</p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-neutral-500">
                         {new Date(d.createdAt).toLocaleDateString()} {new Date(d.createdAt).toLocaleTimeString()}
                       </p>
                     </div>
@@ -398,17 +384,17 @@ function IdeDeploymentPage() {
                       d.status === 'running' ? 'bg-green-900 text-green-300' :
                       d.status === 'failed' ? 'bg-red-900 text-red-300' :
                       d.status === 'building' ? 'bg-blue-900 text-blue-300' :
-                      'bg-gray-800 text-gray-400'
+                      'bg-neutral-800 text-neutral-400'
                     }`}>
                       {d.status}
                     </span>
-                    <button disabled={deploying} className="text-xs text-gray-300 hover:underline"
+                    <button disabled={deploying} className="text-xs text-neutral-300 hover:underline"
                       onClick={() => deploymentService.getLogs(d.id).then(r=>setLogs(r.logs.map(l=>l.message))).catch(e=>setDeployError(e.message))}>
                       View history
                     </button>
                     {d.url && d.status === 'running' && (
                       <a href={d.url} target="_blank" rel="noopener noreferrer"
-                        className="text-xs text-indigo-400 hover:text-indigo-300 font-mono">
+                        className="text-xs text-violet-400 hover:text-violet-300 font-mono">
                         {d.url.replace('http://', '').replace('https://', '')} ↗
                       </a>
                     )}
@@ -419,7 +405,7 @@ function IdeDeploymentPage() {
           </div>
         )}
       </main>
-    </div>
+    </AppShell>
   );
 }
 
@@ -430,10 +416,10 @@ function StepIndicator({ status }: { status: Step['status'] }) {
   if (status === 'failed') return <span className="w-5 h-5 flex items-center justify-center text-red-400">✗</span>;
   if (status === 'running') return (
     <span className="w-5 h-5 flex items-center justify-center">
-      <span className="w-3.5 h-3.5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
+      <span className="w-3.5 h-3.5 border-2 border-violet-400 border-t-transparent rounded-full animate-spin" />
     </span>
   );
-  return <span className="w-5 h-5 flex items-center justify-center"><span className="w-2 h-2 rounded-full bg-gray-700" /></span>;
+  return <span className="w-5 h-5 flex items-center justify-center"><span className="w-2 h-2 rounded-full bg-neutral-700" /></span>;
 }
 
 function StatusDot({ status }: { status: string }) {

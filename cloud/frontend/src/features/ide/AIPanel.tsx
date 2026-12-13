@@ -198,18 +198,18 @@ export default function AIPanel({ projectId, activeFile, onFilesChanged }: Props
   }
 
   return (
-    <div className="flex flex-col h-full bg-[#252526]">
+    <div className="flex flex-col h-full bg-[#14151f]">
       {/* ── Header ─────────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-[#3c3c3c] flex-shrink-0">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-[#2b2c3d] flex-shrink-0">
         <div className="flex items-center gap-2">
           <span className="text-xs text-[#bbbbbb] uppercase tracking-wider font-medium">
             AI Agent
           </span>
           {isStreaming && (
             <span className="flex gap-0.5">
-              <span className="w-1 h-1 bg-[#007acc] rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-              <span className="w-1 h-1 bg-[#007acc] rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-              <span className="w-1 h-1 bg-[#007acc] rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+              <span className="w-1 h-1 bg-[#936dff] rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+              <span className="w-1 h-1 bg-[#936dff] rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+              <span className="w-1 h-1 bg-[#936dff] rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
             </span>
           )}
         </div>
@@ -224,7 +224,7 @@ export default function AIPanel({ projectId, activeFile, onFilesChanged }: Props
             className={`text-xs px-2 py-0.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 ${
               indexStatus?.isIndexed
                 ? 'text-[#89d185] hover:text-[#a8e0a4] bg-[#1e3a1e] border border-[#2d5a2d]'
-                : 'text-[#858585] hover:text-[#cccccc] bg-[#3c3c3c] border border-[#3c3c3c]'
+                : 'text-[#9496ac] hover:text-[#c6c8da] bg-[#2b2c3d] border border-[#2b2c3d]'
             }`}
           >
             {isIndexing ? (
@@ -242,7 +242,7 @@ export default function AIPanel({ projectId, activeFile, onFilesChanged }: Props
           <button
             onClick={handleClear}
             disabled={isStreaming || messages.length === 0}
-            className="text-xs text-[#6b6b6b] hover:text-[#cccccc] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            className="text-xs text-[#6b6b6b] hover:text-[#c6c8da] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
             title="Clear conversation"
           >
             Clear
@@ -252,7 +252,7 @@ export default function AIPanel({ projectId, activeFile, onFilesChanged }: Props
 
       {/* ── Active file context hint ────────────────────────────────────────── */}
       {activeFile && (
-        <div className="px-3 py-1.5 bg-[#1e1e1e] border-b border-[#3c3c3c] flex-shrink-0">
+        <div className="px-3 py-1.5 bg-[#0e0f17] border-b border-[#2b2c3d] flex-shrink-0">
           <span className="text-xs text-[#6b6b6b]">
             Context: <span className="text-[#bbbbbb] font-mono">{activeFile.path}</span>
           </span>
@@ -264,7 +264,7 @@ export default function AIPanel({ projectId, activeFile, onFilesChanged }: Props
         {messages.length === 0 && (
           <div className="flex flex-col items-center justify-center h-full gap-3 text-center px-4">
             <AISparkleIcon />
-            <p className="text-xs text-[#858585]">
+            <p className="text-xs text-[#9496ac]">
               Ask me to create code, fix bugs, explain files, or refactor anything in your project.
             </p>
             <div className="space-y-1 w-full">
@@ -272,7 +272,7 @@ export default function AIPanel({ projectId, activeFile, onFilesChanged }: Props
                 <button
                   key={s}
                   onClick={() => setInput(s)}
-                  className="w-full text-left text-xs text-[#858585] hover:text-[#cccccc] hover:bg-[#2a2d2e] px-2 py-1.5 rounded transition-colors"
+                  className="w-full text-left text-xs text-[#9496ac] hover:text-[#c6c8da] hover:bg-[#2a2d2e] px-2 py-1.5 rounded transition-colors"
                 >
                   {s}
                 </button>
@@ -295,7 +295,7 @@ export default function AIPanel({ projectId, activeFile, onFilesChanged }: Props
       </div>
 
       {/* ── Input ───────────────────────────────────────────────────────────── */}
-      <div className="border-t border-[#3c3c3c] p-3 flex-shrink-0">
+      <div className="border-t border-[#2b2c3d] p-3 flex-shrink-0">
         <form onSubmit={handleSubmit} className="flex flex-col gap-2">
           <textarea
             ref={textareaRef}
@@ -305,14 +305,14 @@ export default function AIPanel({ projectId, activeFile, onFilesChanged }: Props
             disabled={isStreaming}
             placeholder={isStreaming ? 'AI is working…' : 'Ask AI anything… (Enter to send)'}
             rows={3}
-            className="w-full bg-[#3c3c3c] border border-[#3c3c3c] rounded px-3 py-2 text-xs text-white placeholder-[#8b8b8b] focus:outline-none focus:border-[#007fd4] resize-none transition-colors disabled:opacity-50"
+            className="w-full bg-[#2b2c3d] border border-[#2b2c3d] rounded px-3 py-2 text-xs text-white placeholder-[#8b8b8b] focus:outline-none focus:border-[#7861db] resize-none transition-colors disabled:opacity-50"
           />
           <div className="flex items-center justify-between">
             <span className="text-xs text-[#5a5a5a]">Shift+Enter for newline</span>
             <button
               type="submit"
               disabled={!input.trim() || isStreaming}
-              className="text-xs px-3 py-1.5 bg-[#0e639c] hover:bg-[#1177bb] disabled:bg-[#3c3c3c] disabled:text-[#6b6b6b] disabled:cursor-not-allowed rounded transition-colors font-medium"
+              className="text-xs px-3 py-1.5 bg-[#6d48ce] hover:bg-[#1177bb] disabled:bg-[#2b2c3d] disabled:text-[#6b6b6b] disabled:cursor-not-allowed rounded transition-colors font-medium"
             >
               {isStreaming ? 'Working…' : 'Send'}
             </button>
@@ -331,7 +331,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
   if (message.role === 'user') {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] bg-[#0e639c] rounded-lg px-3 py-2 text-xs text-white whitespace-pre-wrap">
+        <div className="max-w-[85%] bg-[#6d48ce] rounded-lg px-3 py-2 text-xs text-white whitespace-pre-wrap">
           {message.content}
         </div>
       </div>
@@ -348,10 +348,10 @@ function MessageBubble({ message }: { message: ChatMessage }) {
               <button
                 onClick={() => setExpanded((prev) => {
                   const next = new Set(prev);
-                  next.has(i) ? next.delete(i) : next.add(i);
+                  if (next.has(i)) next.delete(i); else next.add(i);
                   return next;
                 })}
-                className="flex items-center gap-1.5 text-[#858585] hover:text-[#cccccc] transition-colors"
+                className="flex items-center gap-1.5 text-[#9496ac] hover:text-[#c6c8da] transition-colors"
               >
                 <ToolIcon name={tc.name} />
                 <span className="font-mono">{tc.name}</span>
@@ -365,7 +365,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
                 )}
               </button>
               {expanded.has(i) && tc.result && (
-                <div className="mt-1 ml-5 bg-[#1e1e1e] border border-[#3c3c3c] rounded px-2 py-1.5 font-mono text-[#bbbbbb] text-xs max-h-32 overflow-y-auto whitespace-pre-wrap">
+                <div className="mt-1 ml-5 bg-[#0e0f17] border border-[#2b2c3d] rounded px-2 py-1.5 font-mono text-[#bbbbbb] text-xs max-h-32 overflow-y-auto whitespace-pre-wrap">
                   {tc.result.length > 500 ? tc.result.slice(0, 500) + '…' : tc.result}
                 </div>
               )}
@@ -376,10 +376,10 @@ function MessageBubble({ message }: { message: ChatMessage }) {
 
       {/* Assistant text */}
       {(message.content || message.streaming) && (
-        <div className="text-xs text-[#cccccc] whitespace-pre-wrap leading-relaxed">
+        <div className="text-xs text-[#c6c8da] whitespace-pre-wrap leading-relaxed">
           {message.content}
           {message.streaming && (
-            <span className="inline-block w-1.5 h-3 bg-[#007acc] animate-pulse ml-0.5 align-middle" />
+            <span className="inline-block w-1.5 h-3 bg-[#936dff] animate-pulse ml-0.5 align-middle" />
           )}
         </div>
       )}
@@ -407,7 +407,7 @@ function ToolIcon({ name }: { name: string }) {
 
 function AISparkleIcon() {
   return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" className="text-[#007acc]">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" className="text-[#936dff]">
       <path d="M12 2L9.5 9.5L2 12L9.5 14.5L12 22L14.5 14.5L22 12L14.5 9.5L12 2Z"
         fill="currentColor" opacity="0.8" />
     </svg>
