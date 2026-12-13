@@ -71,10 +71,12 @@ export function startShell(
   files: Array<{ path: string; content: string; isDirectory: boolean }>,
   language: string,
   onOutput: (data: string) => void,
-  onExit: () => void
+  onExit: () => void,
+  onReady: () => void
 ): ShellHandles {
   const image = SHELL_IMAGES[language] ?? 'node:22-alpine';
 
+  let cancelled = false;
   const stdinBuffer: string[] = [];
   let stdinStream: Writable | null = null;
   let container: Dockerode.Container | null = null;
@@ -92,6 +94,7 @@ export function startShell(
       container?.resize({ w: cols, h: rows }).catch(() => {});
     },
     async kill() {
+      cancelled = true;
       try { await container?.kill(); } catch { /* already stopped */ }
     },
   };
@@ -99,7 +102,9 @@ export function startShell(
   (async () => {
     try {
       await ensureDockerConnected();
+      if (cancelled) return;
       tmpDir = await writeFilesToTemp(files);
+      if (cancelled) return;
 
       container = await docker.createContainer({
         Image: image,
@@ -114,7 +119,7 @@ export function startShell(
         AttachStderr: true,
         Env: [
           'TERM=xterm-256color',
-          'PS1=cloudone:$PWD $ ',
+          'PS1=resurrect:$PWD $ ',
         ],
         HostConfig: {
           Binds: [`${tmpDir}:/app`],  // writable so npm install can create node_modules
@@ -131,6 +136,7 @@ export function startShell(
       // ── Attach BEFORE start — required for Tty:true containers ──────────
       // The attach call opens the stream. start() then begins execution.
       // Reversed order causes the JSON options leak we saw previously.
+      if (cancelled) return;
       const attachStream = await container.attach({
         stream: true,
         stdin: true,
@@ -154,7 +160,10 @@ export function startShell(
       (attachStream as unknown as NodeJS.ReadableStream).pipe(output);
 
       // Start the container after attaching
+      if (cancelled) return;
       await container.start();
+      if (cancelled) return;
+      onReady();
       logger.info('Shell container started', { image });
 
       const { StatusCode: exitCode } = await container.wait();
@@ -163,7 +172,7 @@ export function startShell(
 
     } catch (err) {
       logger.error('Shell error', { message: (err as Error).message });
-      onOutput(`\r\n\x1b[31m[CloudOne] Shell error: ${(err as Error).message}\x1b[0m\r\n`);
+      onOutput(`\r\n\x1b[31m[ResurrectCI] Shell error: ${(err as Error).message}\x1b[0m\r\n`);
       onExit();
     } finally {
       stdinStream = null;

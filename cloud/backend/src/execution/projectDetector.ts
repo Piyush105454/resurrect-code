@@ -31,7 +31,7 @@ export interface RunPlan {
 const P = CONTAINER_PORT;
 
 /** Coloured status line printed from inside the container. Message must not contain quotes or $. */
-const say = (msg: string) => `printf '\\033[36m[CloudOne]\\033[0m %s\\n' "${msg}"`;
+const say = (msg: string) => `printf '\\033[36m[ResurrectCI]\\033[0m %s\\n' "${msg}"`;
 
 /** Copy the read-only mounted source into the container's own filesystem (fast installs). */
 const COPY_SOURCE = 'mkdir -p /app && cp -a /src/. /app/ && cd /app';

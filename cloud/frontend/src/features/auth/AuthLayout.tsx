@@ -1,3 +1,4 @@
+import Brand from '../../components/Brand';
 import { Link } from 'react-router-dom';
 
 /**
@@ -25,14 +26,11 @@ export default function AuthLayout({ title, subtitle, children, footer }: {
       />
 
       <header className="relative h-14 px-6 flex items-center">
-        <Link to="/" className="flex items-center gap-2 font-semibold">
-          <span className="w-6 h-6 rounded bg-white text-black flex items-center justify-center text-[11px] font-bold">C1</span>
-          CloudOne
-        </Link>
-      <a className="ml-auto text-sm text-emerald-300" href="/editor">Back to local editor</a></header>
-
+        <Brand/>
+        <Link className="ml-auto text-sm text-violet-300" to="/editor">Open editor</Link>
+      </header>
       <main className="relative flex-1 flex items-center justify-center px-6 pb-16">
-        <div className="w-full max-w-sm">
+        <div className="account-card w-full max-w-md">
           <h1 className="text-2xl font-semibold tracking-tight text-center">{title}</h1>
           <p className="mt-2 text-sm text-neutral-500 text-center">{subtitle}</p>
           <div className="mt-8">{children}</div>
@@ -63,7 +61,7 @@ export function AuthError({ message }: { message: string }) {
 export function AuthSubmit({ loading, label, loadingLabel }: { loading: boolean; label: string; loadingLabel: string }) {
   return (
     <button type="submit" disabled={loading}
-      className="w-full h-10 rounded-md bg-white text-black text-sm font-medium hover:bg-neutral-200 disabled:opacity-60 disabled:cursor-not-allowed transition-colors">
+      className="w-full h-10 rounded-md bg-violet-600 text-white text-sm font-medium hover:bg-violet-500 disabled:opacity-60 disabled:cursor-not-allowed transition-colors">
       {loading ? loadingLabel : label}
     </button>
   );

@@ -37,19 +37,19 @@ const DEFAULT_FILES: Record<string, Array<{ path: string; content: string }>> = 
   javascript: [
     {
       path: 'index.js',
-      content: `// Welcome to CloudOne AI\nconsole.log('Hello, world!');\n`,
+      content: `// Welcome to ResurrectCI\nconsole.log('Hello, world!');\n`,
     },
   ],
   typescript: [
     {
       path: 'index.ts',
-      content: `// Welcome to CloudOne AI\nconst message: string = 'Hello, world!';\nconsole.log(message);\n`,
+      content: `// Welcome to ResurrectCI\nconst message: string = 'Hello, world!';\nconsole.log(message);\n`,
     },
   ],
   python: [
     {
       path: 'main.py',
-      content: `# Welcome to CloudOne AI\nprint('Hello, world!')\n`,
+      content: `# Welcome to ResurrectCI\nprint('Hello, world!')\n`,
     },
   ],
   html: [

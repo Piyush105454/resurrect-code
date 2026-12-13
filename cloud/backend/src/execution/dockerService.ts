@@ -54,7 +54,7 @@ let docker: Dockerode = process.platform === 'win32'
   ? new Dockerode({ socketPath: '//./pipe/dockerDesktopLinuxEngine' })
   : new Dockerode();
 
-const cf = (msg: string) => `\x1b[36m[CloudOne]\x1b[0m ${msg}\r\n`;
+const cf = (msg: string) => `\x1b[36m[ResurrectCI]\x1b[0m ${msg}\r\n`;
 
 async function writeFilesToTemp(
   files: Array<{ path: string; content: string; isDirectory: boolean }>
@@ -222,7 +222,7 @@ export function executeInDocker(
       const limitMs = plan.server ? SERVER_MAX_MS : SCRIPT_TIMEOUT_MS;
       timeoutId = setTimeout(async () => {
         timedOut = true;
-        onOutput(`\r\n\x1b[33m[CloudOne] Stopped after ${Math.round(limitMs / 60_000)} minutes\x1b[0m\r\n`);
+        onOutput(`\r\n\x1b[33m[ResurrectCI] Stopped after ${Math.round(limitMs / 60_000)} minutes\x1b[0m\r\n`);
         await kill();
       }, limitMs);
 
@@ -248,10 +248,7 @@ export function executeInDocker(
       const { StatusCode: exitCode } = await container.wait();
       finished = true;
 
-      if (!signal.aborted) {
-        const colour = exitCode === 0 ? '90' : '31';
-        onOutput(`\r\n\x1b[${colour}m[CloudOne] Process exited with code ${exitCode}\x1b[0m\r\n`);
-      }
+      // The socket sends a structured exit event for the terminal.
       logger.info('Run container finished', { exitCode, timedOut });
       return { exitCode: signal.aborted ? 130 : exitCode, timedOut };
 

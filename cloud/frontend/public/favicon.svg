@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-  <rect width="40" height="40" rx="9" fill="#22261f"/>
-  <g fill="#f7f7f2" stroke="#22261f" stroke-width="1.4" stroke-linejoin="round">
-    <path d="M5 25l15-8 15 8-15 8z"/>
-    <path d="M5 20l15-8 15 8-15 8z"/>
-    <path d="M5 15l15-8 15 8-15 8z"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none"><defs><linearGradient id="p" x2=".35" y2="1"><stop stop-color="#e9deff"/><stop offset="1" stop-color="#8961ff"/></linearGradient></defs><path d="M20 2 39 12 20 22 1 12Z" fill="url(#p)"/><path d="m1 20 5-2.7L20 25l14-7.7 5 2.7-19 10Z" fill="#a486ff"/><path d="m1 28 5-2.7L20 33l14-7.7 5 2.7-19 10Z" fill="#754cf7"/></svg>

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
 import AuthLayout, { AuthField, AuthError, AuthSubmit, authInputCls } from '../features/auth/AuthLayout';
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const navigate = useNavigate();
+  const {state} = useLocation();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,7 +19,6 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      navigate('/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {
@@ -29,9 +28,9 @@ export default function LoginPage() {
 
   return (
     <AuthLayout
-      title="Log in to CloudOne"
+      title="Log in to ResurrectCI"
       subtitle="Welcome back."
-      footer={<>Don't have an account? <Link to="/register" className="text-white hover:underline">Sign up</Link></>}
+      footer={<>Don't have an account? <Link state={state} to="/register" className="text-white hover:underline">Sign up</Link></>}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <AuthError message={error} />

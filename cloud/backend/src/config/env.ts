@@ -26,7 +26,7 @@ export const config = {
   // ── Server ──────────────────────────────────────────────────────────────
   port: parseInt(optionalEnv('PORT', '3001'), 10),
   nodeEnv: optionalEnv('NODE_ENV', 'development'),
-  frontendUrl: optionalEnv('FRONTEND_URL', 'http://localhost:5173'),
+  frontendUrl: optionalEnv('FRONTEND_URL', 'http://127.0.0.1:3000'),
   isDevelopment: optionalEnv('NODE_ENV', 'development') === 'development',
   isProduction: optionalEnv('NODE_ENV', 'development') === 'production',
 
@@ -67,8 +67,8 @@ export const config = {
   // Create a GitHub OAuth App at:
   // https://github.com/settings/developers → OAuth Apps → New OAuth App
   //
-  // Homepage URL:        http://localhost:5173
-  // Authorization callback URL: http://localhost:3001/api/github/callback
+  // Homepage URL:        http://127.0.0.1:3000
+  // Authorization callback URL: http://127.0.0.1:3000/cloud/api/github/callback
   //
   // Why store the token server-side?
   // GitHub access tokens must never be sent to the browser — they give
@@ -76,7 +76,7 @@ export const config = {
   // in the database and use them server-side only.
   githubClientId: optionalEnv('GITHUB_CLIENT_ID', ''),
   githubClientSecret: optionalEnv('GITHUB_CLIENT_SECRET', ''),
-  githubCallbackUrl: optionalEnv('GITHUB_CALLBACK_URL', 'http://localhost:3001/api/github/callback'),
+  githubCallbackUrl: optionalEnv('GITHUB_CALLBACK_URL', 'http://127.0.0.1:3000/cloud/api/github/callback'),
 
   // ── Deployment ────────────────────────────────────────────────────────────
   //

@@ -49,6 +49,10 @@ import { logger } from '../utils/logger';
 const MAX_TOOL_CALLS = 10; // Per user turn — prevents infinite loops
 const MAX_TOOL_CALLS_DEPLOY = 30; // Higher limit for autonomous fix loops
 
+const provider = config.openaiApiKey
+  ? { apiKey: config.openaiApiKey, baseURL: config.openaiBaseUrl, model: config.openaiModel }
+  : { apiKey: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b' };
+
 export type AgentEvent =
   | { type: 'token'; content: string }
   | { type: 'tool_call'; name: string; args: Record<string, string> }
@@ -62,18 +66,18 @@ export async function* runAgent(
   ctx: ToolContext
 ): AsyncGenerator<AgentEvent> {
   // Guard: no API key
-  if (!config.openaiApiKey) {
-    yield { type: 'error', message: 'OpenAI API key is not configured. Add OPENAI_API_KEY to backend/.env' };
+  if (!provider.apiKey) {
+    yield { type: 'error', message: 'Set OPENAI_API_KEY or GROQ_API_KEY on the server to enable the coding agent.' };
     return;
   }
 
   const openai = new OpenAI({
-    apiKey: config.openaiApiKey,
-    baseURL: config.openaiBaseUrl,
+    apiKey: provider.apiKey,
+    baseURL: provider.baseURL,
     // OpenRouter requires these headers to identify your app
     defaultHeaders: {
-      'HTTP-Referer': 'https://cloudforge.ai',
-      'X-Title': 'CloudOne AI',
+      'HTTP-Referer': config.frontendUrl,
+      'X-Title': 'ResurrectCI',
     },
   });
 
@@ -92,7 +96,7 @@ export async function* runAgent(
   // Semantic search — find relevant code chunks for this user message
   const ragContext = await searchCodebase(projectId, userMessage, 5);
 
-  const systemPrompt = `You are CloudOne AI, an expert coding assistant embedded in a cloud IDE.
+  const systemPrompt = `You are ResurrectCI, an expert coding assistant embedded in a cloud IDE.
 
 You are helping the user work on their project. You can read files, write code, create new files, and delete files using your tools.
 
@@ -142,7 +146,7 @@ Guidelines:
   while (true) {
     // Call the model with streaming
     const stream = await openai.chat.completions.create({
-      model: config.openaiModel,
+      model: provider.model,
       messages: [{ role: 'system', content: systemPrompt }, ...messages],
       tools: AI_TOOLS,
       tool_choice: 'auto',
@@ -280,25 +284,25 @@ export async function runAgentTask(
     execute: (tool: ToolName, args: Record<string, string>) => Promise<string>;
   }
 ): Promise<string> {
-  if (!config.openaiApiKey) {
-    throw new Error('OpenAI API key not configured');
+  if (!provider.apiKey) {
+    throw new Error('Coding agent API key not configured');
   }
 
   const openai = new OpenAI({
-    apiKey: config.openaiApiKey,
-    baseURL: config.openaiBaseUrl,
+    apiKey: provider.apiKey,
+    baseURL: provider.baseURL,
     timeout: 120000,
     maxRetries: 0,
     defaultHeaders: {
-      'HTTP-Referer': 'https://cloudforge.ai',
-      'X-Title': 'CloudOne AI',
+      'HTTP-Referer': config.frontendUrl,
+      'X-Title': 'ResurrectCI',
     },
   });
 
   const paths = workspace?.paths ?? (await fileRepository.findAllByProject(ctx.projectId)).filter(f => !f.isDirectory).map(f => f.path);
   const fileList = paths.slice(0, 1500).join('\n');
 
-  const systemPrompt = `You are CloudOne AI, an autonomous deployment engineer.
+  const systemPrompt = `You are ResurrectCI, an autonomous deployment engineer.
 Fix code errors so the project builds and runs successfully inside a Docker container on AWS EC2.
 
 Project files:\n${fileList || '(none)'}
@@ -323,7 +327,7 @@ Rules:
     for (let attempt = 1; attempt <= 3 && !response; attempt++) {
       try {
         response = await openai.chat.completions.create({
-          model: config.openaiModel,
+          model: provider.model,
           messages: [{ role: 'system', content: systemPrompt }, ...messages],
           tools: workspace ? AI_TOOLS.filter(t => t.type === 'function' && t.function.name !== 'delete_file') : AI_TOOLS,
           tool_choice: 'auto',

@@ -15,7 +15,7 @@ export interface Problem {
 export type Location = { fileId: string; line: number; column: number };
 type Monaco = typeof import('monaco-editor');
 function modelPath(tab: OpenTab) {
-  return 'file:///cloudforge/' + encodeURIComponent(tab.file.projectId) + '/' + tab.file.path.split('/').map(encodeURIComponent).join('/');
+  return 'file:///resurrect/' + encodeURIComponent(tab.file.projectId) + '/' + tab.file.path.split('/').map(encodeURIComponent).join('/');
 }
 
 interface Props {
@@ -108,9 +108,15 @@ export default function CodeEditor({ activeTab, tabs, onChange, onEditor, onProb
 
   if (!activeTab) return <div className="h-full grid place-items-center text-xs text-neutral-400">Open a project file to edit it.</div>;
   return <Editor height="100%" path={modelPath(activeTab)} keepCurrentModel
-    language={getMonacoLanguage(activeTab.file.name)} value={activeTab.editedContent} theme="vs-dark"
+    language={getMonacoLanguage(activeTab.file.name)} value={activeTab.editedContent} beforeMount={monaco=>{
+      monaco.editor.defineTheme('resurrect',{base:'vs-dark',inherit:true,rules:[
+        {token:'keyword',foreground:'bd9cff'},{token:'tag',foreground:'ff8aab'},{token:'string',foreground:'a2e2ba'},
+        {token:'attribute.name',foreground:'97bfff'},{token:'attribute.value',foreground:'a3eac3'}
+      ],colors:{'editor.background':'#0e0f17','editor.lineHighlightBackground':'#191928','editorLineNumber.foreground':'#5e637e','editorCursor.foreground':'#bc9fff'}})
+      monaco.typescript.typescriptDefaults.setCompilerOptions({target:monaco.typescript.ScriptTarget.ES2020,module:monaco.typescript.ModuleKind.ESNext,strict:true,noEmit:false,allowNonTsExtensions:true})
+    }} theme="resurrect"
     onChange={value => onChange(value ?? '')} onMount={mount}
     options={{ fontSize: 14, fontFamily: 'Consolas, monospace', fontLigatures: true, minimap: { enabled: minimap, scale: 1 },
       scrollBeyondLastLine: false, wordWrap: wordWrap ? 'on' : 'off', tabSize: 2, insertSpaces: true, automaticLayout: true,
-      padding: { top: 8 }, smoothScrolling: true, bracketPairColorization: { enabled: true } }} />;
+      lineHeight: 22, padding: { top: 12 }, smoothScrolling: true, bracketPairColorization: { enabled: true } }} />;
 }

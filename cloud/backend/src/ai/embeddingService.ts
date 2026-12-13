@@ -82,8 +82,8 @@ function getOpenAIClient(): OpenAI {
     apiKey: config.openaiApiKey,
     baseURL: config.openaiBaseUrl,
     defaultHeaders: {
-      'HTTP-Referer': 'https://cloudforge.ai',
-      'X-Title': 'CloudOne AI',
+      'HTTP-Referer': config.frontendUrl,
+      'X-Title': 'ResurrectCI',
     },
   });
 }

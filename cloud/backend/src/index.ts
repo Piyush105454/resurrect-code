@@ -55,7 +55,7 @@ async function main(): Promise<void> {
   });
 
   httpServer.listen(config.port, '127.0.0.1', () => {
-    logger.info('CloudOne AI backend started', {
+    logger.info('ResurrectCI backend started', {
       port: config.port,
       environment: config.nodeEnv,
     });

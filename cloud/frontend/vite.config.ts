@@ -3,25 +3,14 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  base: '/cloud/',
-  build: { outDir: '../../public/cloud', emptyOutDir: true },
-  plugins: [react(), tailwindcss()],
-  server: {
-    port: 5173,
-    proxy: {
-      '/api': {
-        target: 'http://localhost:3001',
-        changeOrigin: true,
-      },
-      // WebSocket proxy — routes /ws/* to the backend
-      // ws:true tells Vite to handle the HTTP→WebSocket upgrade
-      // rewriteWsOrigin fixes the Origin header so the backend accepts it
-      '/ws': {
-        target: 'http://localhost:3001',
-        ws: true,
-        changeOrigin: true,
-        rewriteWsOrigin: true,
-      },
+  plugins:[react(),tailwindcss()],
+  build:{outDir:'../../dist',emptyOutDir:true},
+  server:{
+    port:3000,
+    headers:{'Cross-Origin-Embedder-Policy':'require-corp','Cross-Origin-Opener-Policy':'same-origin'},
+    proxy:{
+      '^/cloud/(api|ws)/':{target:'http://127.0.0.1:3001',changeOrigin:true,ws:true,rewrite:path=>path.replace(/^\/cloud/,'')},
+      '/api':{target:'http://127.0.0.1:5000',changeOrigin:true}
     },
   },
 });

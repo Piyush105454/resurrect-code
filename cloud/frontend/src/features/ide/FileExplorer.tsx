@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { ProjectFile } from '../../types';
-import { getFileIcon } from '../../utils/language';
+import FileGlyph from './FileGlyph';
 
 interface Props {
   projectName: string;
@@ -37,25 +37,25 @@ export default function FileExplorer({
   return (
     <div
       className="h-full flex flex-col select-none overflow-hidden"
-      style={{ background: '#252526' }}
+      style={{ background: '#14151f' }}
       onClick={() => setContextMenu(null)}
     >
       {/* Panel title */}
-      <div className="flex items-center px-5 flex-shrink-0" style={{ height: 35 }}>
+      <div className="flex items-center px-5 flex-shrink-0" style={{ height: 39 }}>
         <span className="text-[11px] tracking-wide uppercase" style={{ color: '#bbbbbb' }}>Explorer</span>
       </div>
 
       {/* Project root row (actions visible on hover, as in VS Code) */}
       <div
         className="group flex items-center gap-0.5 pl-1 pr-2 cursor-pointer flex-shrink-0"
-        style={{ height: 22 }}
+        style={{ height: 30 }}
         onClick={() => setProjectExpanded(v => !v)}
       >
         <Chevron expanded={projectExpanded} />
-        <span className="text-[11px] font-bold uppercase truncate" style={{ color: '#cccccc' }}>
+        <span className="text-[11px] font-bold uppercase truncate" style={{ color: '#c6c8da' }}>
           {projectName}
         </span>
-        <div className="ml-auto flex items-center gap-0.5 opacity-0 group-hover:opacity-100">
+        <div className="ml-auto flex items-center gap-0.5 opacity-80 group-hover:opacity-100">
           <ActionButton title="New File..." onClick={(e) => { e.stopPropagation(); onCreateFile(); }}>
             <NewFileIcon />
           </ActionButton>
@@ -95,7 +95,7 @@ export default function FileExplorer({
           className="fixed z-50 py-1 rounded-md"
           style={{
             top: contextMenu.y, left: contextMenu.x, minWidth: 180,
-            background: '#252526', border: '1px solid #454545',
+            background: '#14151f', border: '1px solid #454545',
             boxShadow: '0 2px 8px rgba(0,0,0,0.36)',
           }}
           onClick={e => e.stopPropagation()}
@@ -133,11 +133,11 @@ function TreeNode({ node, depth, activeFileId, onFileSelect, onContextMenu }: {
         className={`flex items-center cursor-pointer ${isActive ? '' : 'hover:bg-[#2a2d2e]'}`}
         style={{
           paddingLeft: depth * 8 + 12,
-          height: 22,
-          background: isActive ? '#37373d' : undefined,
-          outline: isActive ? '1px solid #007fd4' : undefined,
+          height: 30,
+          background: isActive ? '#2d2548' : undefined,
+          outline: isActive ? '1px solid #7861db' : undefined,
           outlineOffset: -1,
-          color: '#cccccc',
+          color: '#c6c8da',
         }}
         onClick={() => node.file.isDirectory ? setExpanded(v => !v) : onFileSelect(node.file)}
         onContextMenu={e => onContextMenu(e, node.file)}
@@ -146,7 +146,7 @@ function TreeNode({ node, depth, activeFileId, onFileSelect, onContextMenu }: {
           {node.file.isDirectory && <Chevron expanded={expanded} />}
         </span>
         <span className="flex-shrink-0 mr-1.5 text-[13px] leading-none">
-          {getFileIcon(node.file.name, node.file.isDirectory)}
+          <FileGlyph name={node.file.name} folder={node.file.isDirectory}/>
         </span>
         <span className="truncate flex-1 text-[13px]">{node.file.name}</span>
       </div>
@@ -175,7 +175,7 @@ function CtxItem({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
       className="w-full text-left px-6 text-[13px] hover:bg-[#04395e] hover:text-white"
-      style={{ height: 26, color: '#cccccc' }}
+      style={{ height: 26, color: '#c6c8da' }}
       onClick={onClick}
     >
       {label}

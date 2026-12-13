@@ -8,7 +8,7 @@ if [ ! -e .env ]; then
   cat > .env <<ENV
 DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD}@127.0.0.1:55432/postgres
 JWT_SECRET=$(openssl rand -hex 48)
-FRONTEND_URL=http://127.0.0.1:3000/cloud
+FRONTEND_URL=http://127.0.0.1:3000
 GITHUB_CALLBACK_URL=http://127.0.0.1:3000/cloud/api/github/callback
 PORT=3001
 ENV

@@ -1,219 +1,173 @@
-import { simpleGit, SimpleGit } from 'simple-git';
-import fs from 'fs/promises';
-import path from 'path';
-import os from 'os';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import axios from 'axios';
 import { fileRepository } from '../repositories/fileRepository';
-import { logger } from '../utils/logger';
+import { githubService } from './githubService';
+import { ApiError } from '../utils/ApiError';
 
-/**
- * Git service — runs git operations on project files.
- *
- * Why work directory pattern?
- * Project files are stored in PostgreSQL, not on disk. To run git commands
- * we need to materialise the files to a temp directory, perform the git
- * operation, then sync changes back to the database.
- *
- * This is the same pattern used by the Docker execution service.
- *
- * Why simple-git over child_process.exec('git ...')?
- * simple-git provides a typed, promise-based API and handles cross-platform
- * path quoting. It also avoids shell injection vulnerabilities.
- *
- * Interview point: In production, project files would live on a persistent
- * volume (not PostgreSQL) and git would operate directly on them without
- * the materialise/sync round-trip. This design keeps things simple for now.
- */
+const execute = promisify(execFile);
 
-export interface GitStatus {
-  branch: string;
-  modified: string[];
-  added: string[];
-  deleted: string[];
-  untracked: string[];
-  ahead: number;
-  behind: number;
-  hasRemote: boolean;
+type Link = Awaited<ReturnType<typeof githubService.getLinkedRepo>>;
+
+function fullPath(root: string, relative: string) {
+  const name = root ? root + '/' + relative : relative;
+  if (name.split('/').some((part) => !part || /^\.{1,2}$|^\.git$|^\.env($|\.)|[\\\0]/i.test(part))) {
+    throw ApiError.badRequest('Invalid or private Git path.');
+  }
+  return name;
 }
 
-export interface GitCommit {
-  hash: string;
-  message: string;
-  author: string;
-  date: string;
-}
-
-/**
- * Write project files to a temp directory and initialise git.
- * Returns the temp dir path and a configured SimpleGit instance.
- */
-async function prepareWorkDir(
-  projectId: string,
-  githubRepo?: string,
-  accessToken?: string
-): Promise<{ workDir: string; git: SimpleGit }> {
-  const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'cloudforge-git-'));
-
-  const files = await fileRepository.findAllByProject(projectId);
-  for (const file of files) {
-    if (file.isDirectory) continue;
-    const fullPath = path.join(workDir, file.path);
-    await fs.mkdir(path.dirname(fullPath), { recursive: true });
-    await fs.writeFile(fullPath, file.content, 'utf8');
-  }
-
-  const git = simpleGit(workDir);
-
-  // Check if repo already has git history
-  const isRepo = await git.checkIsRepo().catch(() => false);
-  if (!isRepo) {
-    await git.init();
-    // Force the initial branch to 'main' regardless of system git config
-    await git.raw(['symbolic-ref', 'HEAD', 'refs/heads/main']).catch(() => {});
-    await git.addConfig('user.email', 'cloudforge@cloudforge.ai');
-    await git.addConfig('user.name', 'CloudOne AI');
-  }
-
-  // Set remote if provided
-  if (githubRepo && accessToken) {
-    const remoteUrl = `https://x-access-token:${accessToken}@github.com/${githubRepo}.git`;
-    const remotes = await git.getRemotes();
-    if (remotes.find((r: { name: string }) => r.name === 'origin')) {
-      await git.remote(['set-url', 'origin', remoteUrl]);
-    } else {
-      await git.addRemote('origin', remoteUrl);
-    }
-  }
-
-  return { workDir, git };
-}
-
-async function cleanup(workDir: string): Promise<void> {
-  try {
-    await fs.rm(workDir, { recursive: true, force: true });
-  } catch { /* ignore */ }
+function validRepo(repo: string) {
+  if (!/^[\w-]+\/[\w.-]+$/.test(repo) || /\/\.{1,2}$/.test(repo))
+    throw ApiError.badRequest('Invalid repository.');
+  return repo;
 }
 
 export const gitService = {
-  async getStatus(projectId: string, githubRepo?: string, accessToken?: string): Promise<GitStatus> {
-    const { workDir, git } = await prepareWorkDir(projectId, githubRepo, accessToken);
-    try {
-      // Stage all to get accurate status
-      await git.add('.');
-      const status = await git.status();
-      let branch = status.current ?? 'main';
-      let ahead = status.ahead ?? 0;
-      let behind = status.behind ?? 0;
-
-      return {
-        branch,
-        modified: status.modified,
-        added: [...status.created, ...status.staged],
-        deleted: status.deleted,
-        untracked: status.not_added,
-        ahead,
-        behind,
-        hasRemote: !!githubRepo,
-      };
-    } finally {
-      await cleanup(workDir);
+  async getStatus(projectId: string, link: Link, token?: string) {
+    const files = await fileRepository.findAllByProject(projectId);
+    const branch = link?.defaultBranch || 'main';
+    let head: string | null = null;
+    const blobs = new Map<string, string>();
+    if (link && token) {
+      const repo = validRepo(link.githubRepo);
+      try {
+        head = (await githubService.getLatestCommit(token, repo, branch)).sha;
+        const tree = await githubService.getTree(token, repo, head);
+        if (tree.truncated) throw ApiError.conflict('The GitHub tree is too large to compare safely.');
+        for (const item of tree.files) blobs.set(item.path, item.sha);
+      } catch (err) {
+        // GitHub returns 409 for a newly created, empty repository.
+        if (err instanceof ApiError) throw err;
+        if (head || !axios.isAxiosError(err) || err.response?.status !== 409)
+          throw ApiError.conflict('Could not compare this branch. Check GitHub access and refresh.');
+      }
     }
+    const modified: string[] = [],
+      added: string[] = [];
+    for (const file of files) {
+      if (file.isDirectory || /(^|\/)\.env($|\.)/i.test(file.path)) continue;
+      const sha = blobs.get(fullPath(link?.rootDirectory ?? '', file.path));
+      if (!sha) added.push(file.path);
+      else {
+        const data = Buffer.from(file.content);
+        const hash = createHash('sha1')
+          .update('blob ' + data.length + '\0')
+          .update(data)
+          .digest('hex');
+        if (hash !== sha) modified.push(file.path);
+      }
+    }
+    // Import skips large and binary files. Missing paths must never imply deletion.
+    return {
+      branch,
+      head,
+      modified,
+      added,
+      deleted: [],
+      untracked: [],
+      ahead: 0,
+      behind: 0,
+      hasRemote: !!link,
+    };
   },
 
-  async getDiff(projectId: string): Promise<string> {
-    const { workDir, git } = await prepareWorkDir(projectId);
-    try {
-      await git.add('.');
-      const diff = await git.diff(['HEAD']).catch(() => git.diff());
-      return diff;
-    } finally {
-      await cleanup(workDir);
-    }
+  async getLog(link: Link, token?: string) {
+    if (!link || !token) return [];
+    type Commit = { sha: string; commit: { message: string; author: { name: string; date: string } } };
+    const { data } = await axios
+      .get<Commit[]>('https://api.github.com/repos/' + validRepo(link.githubRepo) + '/commits', {
+        headers: { Authorization: 'Bearer ' + token },
+        params: { sha: link.defaultBranch, per_page: 20 },
+        timeout: 12000,
+      })
+      .catch(() => {
+        throw ApiError.conflict('Unable to load the commit history.');
+      });
+    return data.map((c) => ({
+      hash: c.sha.slice(0, 7),
+      message: c.commit.message,
+      author: c.commit.author.name,
+      date: c.commit.author.date,
+    }));
   },
 
-  async getLog(projectId: string, limit = 20): Promise<GitCommit[]> {
-    const { workDir, git } = await prepareWorkDir(projectId);
-    try {
-      const isRepo = await git.checkIsRepo();
-      if (!isRepo) return [];
-
-      const log = await git.log({ maxCount: limit }).catch(() => ({ all: [] }));
-      return (log.all as Array<{ hash: string; message: string; author_name: string; date: string }>).map(c => ({
-        hash: c.hash.slice(0, 7),
-        message: c.message,
-        author: c.author_name,
-        date: c.date,
-      }));
-    } finally {
-      await cleanup(workDir);
-    }
-  },
-
-  /**
-   * Commit all changes and push to GitHub.
-   * This is the main "Publish to GitHub" operation from the IDE.
-   */
   async commitAndPush(
     projectId: string,
     message: string,
-    githubRepo: string,
-    accessToken: string,
-    branch = 'main'
-  ): Promise<{ commitHash: string }> {
-    const { workDir, git } = await prepareWorkDir(projectId, githubRepo, accessToken);
+    link: NonNullable<Link>,
+    token: string,
+    paths: string[],
+    head: string | null,
+  ) {
+    const repo = validRepo(link.githubRepo);
+    const branch = link.defaultBranch;
+    const files = await fileRepository.findAllByProject(projectId);
+    const selected = files.filter((f) => !f.isDirectory && paths.includes(f.path));
+    if (!selected.length || selected.length !== paths.length)
+      throw ApiError.badRequest('Refresh your staged files.');
+    const workDir = await fs.mkdtemp(path.join(os.tmpdir(), 'resurrect-git-'));
     try {
-      // Ensure we're on the right branch before anything else.
-      // After `git init`, git creates no branch until the first commit.
-      // We need to set the initial branch name explicitly so the push
-      // target matches the GitHub default branch (main).
-      const currentBranch = await git.revparse(['--abbrev-ref', 'HEAD']).catch(() => '');
-      if (currentBranch.trim() !== branch) {
-        // No commits yet — set the initial branch name
-        await git.raw(['checkout', '-b', branch]).catch(async () => {
-          // Branch may already exist — just switch to it
-          await git.checkout(branch).catch(() => {});
+      const { PATH, HOME, GIT_CONFIG_GLOBAL, GIT_ALLOW_PROTOCOL, HTTPS_PROXY, NO_PROXY } = process.env;
+      async function git(args: string[]) {
+        const { stdout } = await execute('git', args, {
+          cwd: workDir,
+          timeout: 60000,
+          env: {
+            PATH,
+            HOME,
+            GIT_CONFIG_GLOBAL,
+            GIT_ALLOW_PROTOCOL,
+            HTTPS_PROXY,
+            NO_PROXY,
+            GIT_TERMINAL_PROMPT: '0',
+            GIT_LITERAL_PATHSPECS: '1',
+            GIT_CONFIG_COUNT: '1',
+            GIT_CONFIG_KEY_0: 'http.https://github.com/.extraheader',
+            GIT_CONFIG_VALUE_0:
+              'Authorization: Basic ' + Buffer.from('x-access-token:' + token).toString('base64'),
+          },
         });
+        return stdout.trim();
       }
-
-      await git.add('.');
-
-      // Check if there is anything to commit
-      const status = await git.status();
-      const hasChanges = status.staged.length > 0 || status.created.length > 0 ||
-                         status.modified.length > 0 || status.deleted.length > 0 ||
-                         status.not_added.length > 0;
-
-      let commitHash = '';
-
-      if (hasChanges) {
-        const commit = await git.commit(message);
-        commitHash = commit.commit || '';
-      } else {
-        // Nothing staged but we may still need to push an existing commit.
-        // Create an empty first commit so the branch exists on GitHub.
-        const hasHistory = await git.log({ maxCount: 1 }).then(l => l.total > 0).catch(() => false);
-        if (!hasHistory) {
-          const commit = await git.commit(message, { '--allow-empty': null });
-          commitHash = commit.commit || '';
-        } else {
-          const log = await git.log({ maxCount: 1 });
-          commitHash = (log.latest?.hash ?? '').slice(0, 7);
-        }
+      await git(['init']);
+      await git(['check-ref-format', '--branch', branch]);
+      await git(['symbolic-ref', 'HEAD', 'refs/heads/' + branch]);
+      await git(['config', 'user.email', 'editor@resurrectci.local']);
+      await git(['config', 'user.name', 'ResurrectCI']);
+      await git(['remote', 'add', 'origin', 'https://github.com/' + repo + '.git']);
+      // Load the original tree into the index only. Preserve every unselected
+      // path, including files outside the imported directory.
+      if (head) {
+        await git(['fetch', '--depth=1', '--no-tags', 'origin', 'refs/heads/' + branch]);
+        const current = await git(['rev-parse', 'FETCH_HEAD']);
+        if (current !== head)
+          throw ApiError.conflict('The branch changed. Refresh Source Control before pushing.');
+        await git(['update-ref', 'HEAD', current]);
+        await git(['read-tree', 'HEAD']);
       }
-
-      logger.info('Committed changes', { projectId, message, commitHash });
-
-      // Push — set upstream on first push; fall back to force if remote has
-      // diverged (e.g. GitHub auto-created a README).
-      try {
-        await git.push('origin', branch, { '--set-upstream': null });
-      } catch {
-        await git.push(['origin', branch, '--force']);
+      const staged: string[] = [];
+      for (const file of selected) {
+        const target = fullPath(link.rootDirectory, file.path);
+        const destination = path.join(workDir, target);
+        await fs.mkdir(path.dirname(destination), { recursive: true });
+        await fs.writeFile(destination, file.content, 'utf8');
+        staged.push(target);
       }
-
-      logger.info('Pushed to GitHub', { projectId, githubRepo, branch });
+      await git(['add', '--', ...staged]);
+      await git(['commit', '-m', message]);
+      const commitHash = await git(['rev-parse', 'HEAD']);
+      await git(['push', 'origin', 'HEAD:refs/heads/' + branch]);
       return { commitHash };
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      throw ApiError.conflict('Push rejected. Refresh the branch and check your changes and write access.');
     } finally {
-      await cleanup(workDir);
+      await fs.rm(workDir, { recursive: true, force: true });
     }
   },
 };

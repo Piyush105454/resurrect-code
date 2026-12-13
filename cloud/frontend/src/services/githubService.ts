@@ -7,6 +7,7 @@ export interface GitHubStatus {
 }
 
 export interface GitStatus {
+  head: string | null;
   branch: string;
   modified: string[];
   added: string[];
@@ -92,7 +93,7 @@ export const githubService = {
    */
   startOAuth(opts: { switchAccount?: boolean } = {}): void {
     const params = new URLSearchParams();
-    if (window.location.pathname.startsWith('/cloud/settings')) params.set('returnTo', '/settings');
+    if (window.location.pathname.startsWith('/settings')) params.set('returnTo', '/settings');
     if (opts.switchAccount) params.set('switch', '1');
     const qs = params.toString();
     window.location.href = `/cloud/api/github/connect${qs ? `?${qs}` : ''}`;
@@ -116,6 +117,8 @@ export const githubService = {
     message: string;
     repoName?: string;
     isPrivate?: boolean;
+    head: string | null;
+    paths: string[];
   }): Promise<{ commitHash: string; repoUrl: string; branch: string }> {
     const res = await api.post<{ success: boolean; data: { commitHash: string; repoUrl: string; branch: string } }>(
       `/projects/${projectId}/github/push`,

@@ -21,6 +21,7 @@ import { logger } from '../utils/logger';
  *   { type: 'resize', cols: number, rows: number }     — terminal resize
  *
  * Server → Client:
+ *   { type: 'ready' }                    — Docker has started
  *   { type: 'output', data: string }    — terminal output
  *   { type: 'exit' }                    — shell closed
  *   { type: 'error', message: string }  — error
@@ -65,6 +66,7 @@ export function createShellWebSocketServer(httpServer: Server): WebSocketServer 
     logger.info('Shell WebSocket client connected');
 
     let shellHandles: ShellHandles | null = null;
+    let initializing = false;
 
     ws.on('message', async (raw) => {
       let msg: ClientMessage;
@@ -89,7 +91,7 @@ export function createShellWebSocketServer(httpServer: Server): WebSocketServer 
 
       // ── init — start the shell ───────────────────────────────────────────
       if (msg.type === 'init') {
-        if (shellHandles) {
+        if (shellHandles || initializing) {
           send(ws, { type: 'error', message: 'Shell already running' });
           return;
         }
@@ -105,12 +107,14 @@ export function createShellWebSocketServer(httpServer: Server): WebSocketServer 
           return;
         }
 
+        initializing = true;
         // Verify project ownership
         let project;
         try {
           project = await projectService.getProject(msg.projectId, userId);
         } catch {
           send(ws, { type: 'error', message: 'Project not found' });
+          ws.close();
           return;
         }
 
@@ -120,9 +124,12 @@ export function createShellWebSocketServer(httpServer: Server): WebSocketServer 
           files = await fileService.getFiles(msg.projectId, userId);
         } catch {
           send(ws, { type: 'error', message: 'Failed to load project files' });
+          ws.close();
           return;
         }
 
+        initializing = false;
+        if (ws.readyState !== WebSocket.OPEN) return;
         logger.info('Starting shell', { projectId: msg.projectId, language: project.language });
 
         shellHandles = startShell(
@@ -132,13 +139,13 @@ export function createShellWebSocketServer(httpServer: Server): WebSocketServer 
           () => {
             send(ws, { type: 'exit' });
             shellHandles = null;
+            ws.close();
+          },
+          () => {
+            if (msg.cols && msg.rows) shellHandles?.resize(msg.cols, msg.rows);
+            send(ws, { type: 'ready' });
           }
         );
-
-        // Apply initial terminal size after a short delay
-        if (msg.cols && msg.rows) {
-          setTimeout(() => shellHandles?.resize(msg.cols!, msg.rows!), 600);
-        }
       }
     });
 

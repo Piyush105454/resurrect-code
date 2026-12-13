@@ -65,17 +65,16 @@ export default function Terminal({ onReady, onData, onResize }: Props) {
   useEffect(() => { onResizeRef.current = onResize; }, [onResize]);
   // intentionally NOT updating onReadyRef after mount — onReady fires once only
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const initTerminal = useCallback(() => {
     if (!containerRef.current || termRef.current) return;
 
     const term = new XTerm({
       theme: {
         // VS Code Dark+ integrated terminal palette
-        background: '#1e1e1e',
-        foreground: '#cccccc',
+        background: '#0e0f17',
+        foreground: '#c6c8da',
         cursor: '#aeafad',
-        cursorAccent: '#1e1e1e',
+        cursorAccent: '#0e0f17',
         selectionBackground: '#264f78',
         black: '#000000',
         brightBlack: '#666666',
@@ -171,7 +170,7 @@ export default function Terminal({ onReady, onData, onResize }: Props) {
     <div
       ref={containerRef}
       className="h-full w-full"
-      style={{ backgroundColor: '#1e1e1e' }}
+      style={{ backgroundColor: '#0e0f17' }}
     />
   );
 }

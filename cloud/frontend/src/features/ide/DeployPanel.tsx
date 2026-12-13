@@ -12,7 +12,7 @@ const STATUS_COLOR: Record<DeploymentStatus, string> = {
   building: '#75beff',
   running:  '#89d185',
   failed:   '#f48771',
-  stopped:  '#858585',
+  stopped:  '#9496ac',
 };
 
 const STATUS_ICON: Record<DeploymentStatus, string> = {
@@ -92,11 +92,11 @@ export default function DeployPanel({ projectId }: Props) {
 
   return (
     <div className="h-full flex flex-col overflow-hidden text-xs"
-      style={{ background: '#252526', color: '#cccccc' }}>
+      style={{ background: '#14151f', color: '#c6c8da' }}>
 
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 flex-shrink-0"
-        style={{ borderBottom: '1px solid #3c3c3c' }}>
+        style={{ borderBottom: '1px solid #2b2c3d' }}>
         <span className="font-semibold uppercase tracking-wider" style={{ color: '#bbbbbe', fontSize: 11 }}>
           Deployments
         </span>
@@ -105,14 +105,14 @@ export default function DeployPanel({ projectId }: Props) {
       <div className="flex-1 overflow-y-auto">
 
         {/* Deploy button */}
-        <div className="px-3 py-3" style={{ borderBottom: '1px solid #3c3c3c' }}>
+        <div className="px-3 py-3" style={{ borderBottom: '1px solid #2b2c3d' }}>
           <button
             onClick={handleDeploy}
             disabled={deploying}
             className="w-full flex items-center justify-center gap-2 py-2 rounded font-medium transition-colors"
             style={{
-              background: deploying ? '#3c3c3c' : '#0e7a0d',
-              color: deploying ? '#858585' : '#fff',
+              background: deploying ? '#2b2c3d' : '#0e7a0d',
+              color: deploying ? '#9496ac' : '#fff',
               cursor: deploying ? 'not-allowed' : 'pointer',
             }}>
             {deploying ? (
@@ -136,13 +136,13 @@ export default function DeployPanel({ projectId }: Props) {
 
         {/* Live logs while deploying */}
         {logs.length > 0 && (
-          <div className="px-3 py-2" style={{ borderBottom: '1px solid #3c3c3c' }}>
+          <div className="px-3 py-2" style={{ borderBottom: '1px solid #2b2c3d' }}>
             <div className="font-semibold mb-2 uppercase tracking-wider"
               style={{ color: '#bbbbbe', fontSize: 11 }}>
               BUILD LOG
             </div>
             <div className="rounded overflow-y-auto max-h-48"
-              style={{ background: '#1e1e1e', padding: '8px', fontFamily: 'monospace' }}>
+              style={{ background: '#0e0f17', padding: '8px', fontFamily: 'monospace' }}>
               {logs.map((log, i) => (
                 <div key={i} style={{
                   color: log.startsWith('✓') || log.startsWith('🎉') ? '#89d185' :
@@ -153,7 +153,7 @@ export default function DeployPanel({ projectId }: Props) {
                          log.startsWith('⚠️') ? '#e2c08d' :
                          log.includes('error') || log.includes('Error') ? '#f48771' :
                          log.startsWith('🔄') ? '#75beff' :
-                         '#cccccc',
+                         '#c6c8da',
                   lineHeight: 1.5,
                   fontWeight: log.startsWith('🤖') || log.startsWith('🎉') ? 600 : 400,
                 }}>
@@ -167,7 +167,7 @@ export default function DeployPanel({ projectId }: Props) {
 
         {/* Current deployment URL */}
         {activeDeployment?.status === 'running' && activeDeployment.url && (
-          <div className="px-3 py-3" style={{ borderBottom: '1px solid #3c3c3c', background: '#1a2a1a' }}>
+          <div className="px-3 py-3" style={{ borderBottom: '1px solid #2b2c3d', background: '#1a2a1a' }}>
             <div className="flex items-center gap-2 mb-2">
               <span style={{ color: '#89d185' }}>🟢</span>
               <span style={{ color: '#89d185', fontWeight: 600 }}>Live</span>
@@ -209,22 +209,22 @@ export default function DeployPanel({ projectId }: Props) {
                   className="flex items-center justify-between p-2 rounded cursor-pointer"
                   style={{
                     background: activeDeploymentId === d.id ? '#2a2d2e' : 'transparent',
-                    border: `1px solid ${activeDeploymentId === d.id ? '#3c3c3c' : 'transparent'}`,
+                    border: `1px solid ${activeDeploymentId === d.id ? '#2b2c3d' : 'transparent'}`,
                   }}
                   onMouseEnter={e => { if (activeDeploymentId !== d.id) (e.currentTarget as HTMLElement).style.background = '#2a2d2e'; }}
                   onMouseLeave={e => { if (activeDeploymentId !== d.id) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}>
                   <div className="flex items-center gap-2 min-w-0">
                     <span>{STATUS_ICON[d.status]}</span>
                     <div className="min-w-0">
-                      <div style={{ color: '#cccccc' }}>v{d.version}</div>
-                      <div style={{ color: '#858585', fontSize: 10 }}>
+                      <div style={{ color: '#c6c8da' }}>v{d.version}</div>
+                      <div style={{ color: '#9496ac', fontSize: 10 }}>
                         {new Date(d.createdAt).toLocaleDateString()} {new Date(d.createdAt).toLocaleTimeString()}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <span className="px-1.5 py-0.5 rounded"
-                      style={{ background: '#3c3c3c', color: STATUS_COLOR[d.status], fontSize: 10 }}>
+                      style={{ background: '#2b2c3d', color: STATUS_COLOR[d.status], fontSize: 10 }}>
                       {d.status}
                     </span>
                     {d.url && d.status === 'running' && (
@@ -242,7 +242,7 @@ export default function DeployPanel({ projectId }: Props) {
         )}
 
         {!loading && deployments.length === 0 && (
-          <div className="px-3 py-8 text-center" style={{ color: '#858585' }}>
+          <div className="px-3 py-8 text-center" style={{ color: '#9496ac' }}>
             <p>No deployments yet.</p>
             <p className="mt-1">Click Deploy Project to get started.</p>
           </div>

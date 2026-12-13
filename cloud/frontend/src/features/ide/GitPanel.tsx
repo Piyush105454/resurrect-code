@@ -21,6 +21,7 @@ export default function GitPanel({ projectId, projectName }: Props) {
   const [linkedRepo, setLinkedRepo] = useState<LinkedRepo | null>(null);
   const [commits, setCommits] = useState<GitCommit[]>([]);
   const [commitMessage, setCommitMessage] = useState('');
+  const [isPrivate, setPrivate] = useState(true);
   const [pushing, setPushing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -42,14 +43,8 @@ export default function GitPanel({ projectId, projectName }: Props) {
       setGithubLogin(ghStatus.login);
       setGitStatus(status);
       setLinkedRepo(repo);
-      // Auto-stage all changes on first load
-      setStagedPaths(prev => {
-        if (prev.size > 0) return prev;
-        const all = new Set<string>();
-        [...status.modified, ...status.added, ...status.deleted, ...status.untracked]
-          .forEach(f => all.add(f));
-        return all;
-      });
+      const changes = new Set([...status.modified,...status.added,...status.untracked]);
+      setStagedPaths(prev => new Set([...prev].filter(name => changes.has(name))));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -57,7 +52,10 @@ export default function GitPanel({ projectId, projectName }: Props) {
     }
   }, [projectId]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const timer = window.setTimeout(refresh, 0);
+    return () => clearTimeout(timer);
+  }, [refresh]);
 
   // Build all changes list
   const allChanges: FileChange[] = gitStatus ? [
@@ -92,7 +90,9 @@ export default function GitPanel({ projectId, projectName }: Props) {
       const result = await githubService.push(projectId, {
         message: commitMessage,
         repoName: projectName.toLowerCase().replace(/[^a-z0-9-]/g, '-'),
-        isPrivate: false,
+        isPrivate,
+        paths: staged.map(file => file.path),
+        head: gitStatus?.head ?? null,
       });
       setSuccessUrl(result.repoUrl);
       setCommitMessage('');
@@ -115,18 +115,18 @@ export default function GitPanel({ projectId, projectName }: Props) {
 
   return (
     <div className="h-full flex flex-col overflow-hidden text-xs"
-      style={{ background: '#252526', color: '#cccccc', userSelect: 'none' }}>
+      style={{ background: '#14151f', color: '#c6c8da', userSelect: 'none' }}>
 
       {/* ── Header ── */}
       <div className="flex items-center justify-between px-3 py-2 flex-shrink-0"
-        style={{ borderBottom: '1px solid #3c3c3c' }}>
+        style={{ borderBottom: '1px solid #2b2c3d' }}>
         <span className="font-semibold uppercase tracking-wider" style={{ color: '#bbbbbe', fontSize: 11 }}>
           Source Control
         </span>
         <button onClick={refresh} title="Refresh"
-          style={{ color: '#858585', fontSize: 14 }}
-          onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = '#cccccc'}
-          onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = '#858585'}>
+          style={{ color: '#9496ac', fontSize: 14 }}
+          onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = '#c6c8da'}
+          onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = '#9496ac'}>
           ↻
         </button>
       </div>
@@ -135,32 +135,32 @@ export default function GitPanel({ projectId, projectName }: Props) {
         {loading && (
           <div className="flex items-center justify-center py-8">
             <div className="w-4 h-4 rounded-full animate-spin"
-              style={{ border: '2px solid #3c3c3c', borderTopColor: '#007acc' }} />
+              style={{ border: '2px solid #2b2c3d', borderTopColor: '#936dff' }} />
           </div>
         )}
 
         {!loading && (
           <>
             {/* ── GitHub connection ── */}
-            <div className="px-3 py-2" style={{ borderBottom: '1px solid #3c3c3c' }}>
+            <div className="px-3 py-2" style={{ borderBottom: '1px solid #2b2c3d' }}>
               {githubConnected ? (
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <span style={{ color: '#89d185' }}>✓</span>
-                    <span style={{ color: '#cccccc' }}>
+                    <span style={{ color: '#c6c8da' }}>
                       Connected as <strong>{githubLogin}</strong>
                     </span>
                   </div>
                   <button onClick={() => githubService.disconnect().then(refresh)}
-                    style={{ color: '#858585' }}
+                    style={{ color: '#9496ac' }}
                     onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = '#f48771'}
-                    onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = '#858585'}>
+                    onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = '#9496ac'}>
                     Disconnect
                   </button>
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <p style={{ color: '#858585' }}>Connect GitHub to push your code.</p>
+                  <p style={{ color: '#9496ac' }}>Connect GitHub to push your code.</p>
                   <button onClick={() => githubService.startOAuth()}
                     className="w-full flex items-center justify-center gap-2 py-1.5 rounded"
                     style={{ background: '#0d1117', border: '1px solid #30363d', color: '#c9d1d9' }}
@@ -175,15 +175,15 @@ export default function GitPanel({ projectId, projectName }: Props) {
             {/* ── Linked repo ── */}
             {linkedRepo && (
               <div className="px-3 py-1.5 flex items-center gap-2"
-                style={{ borderBottom: '1px solid #3c3c3c', background: '#1e1e1e' }}>
-                <span style={{ color: '#858585' }}>⎇</span>
+                style={{ borderBottom: '1px solid #2b2c3d', background: '#0e0f17' }}>
+                <span style={{ color: '#9496ac' }}>⎇</span>
                 <a href={`https://github.com/${linkedRepo.githubRepo}`}
                   target="_blank" rel="noopener noreferrer"
                   className="font-mono truncate" style={{ color: '#75beff' }}>
                   {linkedRepo.githubRepo}
                 </a>
                 <span className="px-1 rounded flex-shrink-0"
-                  style={{ background: '#3c3c3c', color: '#858585' }}>
+                  style={{ background: '#2b2c3d', color: '#9496ac' }}>
                   {linkedRepo.defaultBranch}
                 </span>
               </div>
@@ -191,7 +191,7 @@ export default function GitPanel({ projectId, projectName }: Props) {
 
             {/* ── Commit message + action buttons ── */}
             {githubConnected && (
-              <div className="px-3 py-2 space-y-2" style={{ borderBottom: '1px solid #3c3c3c' }}>
+              <div className="px-3 py-2 space-y-2" style={{ borderBottom: '1px solid #2b2c3d' }}>
                 <input
                   type="text"
                   value={commitMessage}
@@ -200,19 +200,23 @@ export default function GitPanel({ projectId, projectName }: Props) {
                   placeholder="Message (Enter to commit)"
                   disabled={pushing}
                   className="w-full px-2 py-1.5 rounded outline-none"
-                  style={{ background: '#3c3c3c', border: '1px solid #4c4c4c', color: '#cccccc' }}
-                  onFocus={e => (e.currentTarget as HTMLElement).style.borderColor = '#007acc'}
+                  style={{ background: '#2b2c3d', border: '1px solid #4c4c4c', color: '#c6c8da' }}
+                  onFocus={e => (e.currentTarget as HTMLElement).style.borderColor = '#936dff'}
                   onBlur={e => (e.currentTarget as HTMLElement).style.borderColor = '#4c4c4c'}
                 />
 
+                {!linkedRepo && <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={isPrivate} onChange={e => setPrivate(e.target.checked)}/>
+                  Create a private repository
+                </label>}
                 {/* Commit & Push */}
                 <button
                   onClick={handleCommitPush}
                   disabled={!commitMessage.trim() || staged.length === 0 || pushing}
                   className="w-full flex items-center justify-center gap-2 py-1.5 rounded font-medium"
                   style={{
-                    background: commitMessage.trim() && staged.length > 0 && !pushing ? '#0e7a0d' : '#3c3c3c',
-                    color: commitMessage.trim() && staged.length > 0 && !pushing ? '#fff' : '#858585',
+                    background: commitMessage.trim() && staged.length > 0 && !pushing ? '#0e7a0d' : '#2b2c3d',
+                    color: commitMessage.trim() && staged.length > 0 && !pushing ? '#fff' : '#9496ac',
                     cursor: commitMessage.trim() && staged.length > 0 && !pushing ? 'pointer' : 'not-allowed',
                   }}>
                   {pushing ? (
@@ -238,7 +242,7 @@ export default function GitPanel({ projectId, projectName }: Props) {
 
             {/* ── Staged changes ── */}
             {staged.length > 0 && (
-              <div style={{ borderBottom: '1px solid #3c3c3c' }}>
+              <div style={{ borderBottom: '1px solid #2b2c3d' }}>
                 <SectionHeader
                   label={`STAGED CHANGES (${staged.length})`}
                   action={{ label: '− Unstage All', onClick: unstageAll }}
@@ -254,7 +258,7 @@ export default function GitPanel({ projectId, projectName }: Props) {
 
             {/* ── Unstaged changes ── */}
             {unstaged.length > 0 && (
-              <div style={{ borderBottom: '1px solid #3c3c3c' }}>
+              <div style={{ borderBottom: '1px solid #2b2c3d' }}>
                 <SectionHeader
                   label={`CHANGES (${unstaged.length})`}
                   action={{ label: '+ Stage All', onClick: stageAll }}
@@ -269,7 +273,7 @@ export default function GitPanel({ projectId, projectName }: Props) {
             )}
 
             {allChanges.length === 0 && !loading && (
-              <p className="px-3 py-4" style={{ color: '#858585' }}>
+              <p className="px-3 py-4" style={{ color: '#9496ac' }}>
                 No changes — working tree clean.
               </p>
             )}
@@ -279,9 +283,9 @@ export default function GitPanel({ projectId, projectName }: Props) {
               <button
                 onClick={showLog ? () => setShowLog(false) : loadLog}
                 className="flex items-center gap-1 w-full"
-                style={{ color: '#858585' }}
-                onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = '#cccccc'}
-                onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = '#858585'}>
+                style={{ color: '#9496ac' }}
+                onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = '#c6c8da'}
+                onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = '#9496ac'}>
                 <span style={{ fontSize: 10 }}>{showLog ? '▾' : '▸'}</span>
                 <span className="font-semibold uppercase tracking-wider" style={{ fontSize: 11 }}>
                   HISTORY
@@ -289,12 +293,12 @@ export default function GitPanel({ projectId, projectName }: Props) {
               </button>
               {showLog && (
                 <div className="mt-2 space-y-2 pl-1">
-                  {commits.length === 0 && <p style={{ color: '#858585' }}>No commits yet.</p>}
+                  {commits.length === 0 && <p style={{ color: '#9496ac' }}>No commits yet.</p>}
                   {commits.map(c => (
-                    <div key={c.hash} className="pl-2" style={{ borderLeft: '2px solid #3c3c3c' }}>
+                    <div key={c.hash} className="pl-2" style={{ borderLeft: '2px solid #2b2c3d' }}>
                       <div className="font-mono" style={{ color: '#ce9178' }}>{c.hash}</div>
-                      <div style={{ color: '#cccccc' }}>{c.message}</div>
-                      <div style={{ color: '#858585' }}>
+                      <div style={{ color: '#c6c8da' }}>{c.message}</div>
+                      <div style={{ color: '#9496ac' }}>
                         {c.author} · {new Date(c.date).toLocaleDateString()}
                       </div>
                     </div>
@@ -317,15 +321,15 @@ function SectionHeader({ label, action }: {
 }) {
   return (
     <div className="flex items-center justify-between px-3 py-1"
-      style={{ background: '#2d2d2d' }}>
+      style={{ background: '#151620' }}>
       <span className="font-semibold uppercase tracking-wider"
         style={{ color: '#bbbbbe', fontSize: 11 }}>
         {label}
       </span>
       <button onClick={action.onClick}
-        style={{ color: '#858585', fontSize: 11 }}
-        onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = '#cccccc'}
-        onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = '#858585'}>
+        style={{ color: '#9496ac', fontSize: 11 }}
+        onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = '#c6c8da'}
+        onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = '#9496ac'}>
         {action.label}
       </button>
     </div>
@@ -348,10 +352,10 @@ function FileRow({ path, type, action }: {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}>
       {/* File path */}
-      <span className="font-mono truncate flex-1" style={{ color: '#cccccc', fontSize: 12 }}>
+      <span className="font-mono truncate flex-1" style={{ color: '#c6c8da', fontSize: 12 }}>
         {path.includes('/') ? (
           <>
-            <span style={{ color: '#858585' }}>{path.substring(0, path.lastIndexOf('/') + 1)}</span>
+            <span style={{ color: '#9496ac' }}>{path.substring(0, path.lastIndexOf('/') + 1)}</span>
             {path.substring(path.lastIndexOf('/') + 1)}
           </>
         ) : path}
@@ -365,12 +369,12 @@ function FileRow({ path, type, action }: {
           className="w-4 h-4 flex items-center justify-center rounded"
           style={{
             opacity: hovered ? 1 : 0,
-            color: '#cccccc',
+            color: '#c6c8da',
             background: hovered ? '#4c4c4c' : 'transparent',
             fontSize: 14,
             fontWeight: 'bold',
           }}
-          onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = '#007acc'}
+          onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = '#936dff'}
           onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = hovered ? '#4c4c4c' : 'transparent'}>
           {action.icon}
         </button>

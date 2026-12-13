@@ -18,9 +18,9 @@ import { authenticate } from '../middleware/authenticate';
  */
 const router = Router();
 
-// OAuth flow — callback doesn't require auth cookie (GitHub calls it)
+// GitHub redirects the same browser back to the authenticated workspace.
 router.get('/connect', authenticate, githubController.connect);
-router.get('/callback', githubController.callback);
+router.get('/callback', authenticate, githubController.callback);
 router.get('/status', authenticate, githubController.status);
 router.delete('/disconnect', authenticate, githubController.disconnect);
 

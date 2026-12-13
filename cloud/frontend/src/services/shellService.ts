@@ -51,7 +51,7 @@ export class ShellClient {
         cols,
         rows,
       }));
-      this.onStatus('ready');
+
     };
 
     this.ws.onmessage = (event) => {
@@ -62,7 +62,9 @@ export class ShellClient {
           message?: string;
         };
 
-        if (msg.type === 'output' && msg.data) {
+        if (msg.type === 'ready') {
+          this.onStatus('ready');
+        } else if (msg.type === 'output' && msg.data) {
           this.onOutput(msg.data);
         } else if (msg.type === 'exit') {
           this.onStatus('exited');
@@ -75,7 +77,7 @@ export class ShellClient {
     };
 
     this.ws.onerror = () => {
-      this.onOutput('\r\n\x1b[31m[CloudOne] Shell connection failed. Is Docker running?\x1b[0m\r\n');
+      this.onOutput('\r\n\x1b[31m[ResurrectCI] Shell connection failed. Is Docker running?\x1b[0m\r\n');
       this.onStatus('error');
       this.ws = null;
     };

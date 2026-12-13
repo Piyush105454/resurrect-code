@@ -34,25 +34,14 @@ export interface GitHubUser {
 }
 
 export const githubService = {
-  /**
-   * Step 1 — Build the GitHub authorization URL.
-   * The state param prevents CSRF — we encode the userId so we know
-   * whose account to link when the callback arrives.
-   */
-  /**
-   * returnTo: where to send the user after connecting ('/dashboard' or '/settings').
-   * switchAccount: show GitHub's account picker so the user can connect a different account.
-   */
-  getAuthorizationUrl(userId: string, opts: { returnTo?: string; switchAccount?: boolean } = {}): string {
-    const returnTo = opts.returnTo === '/settings' ? '/settings' : '/dashboard';
-    const state = Buffer.from(JSON.stringify({ userId, ts: Date.now(), returnTo })).toString('base64url');
+  getAuthorizationUrl(state: string, switchAccount: boolean): string {
     const params = new URLSearchParams({
       client_id: config.githubClientId,
       redirect_uri: config.githubCallbackUrl,
       scope: 'repo user:email',
       state,
     });
-    if (opts.switchAccount) params.set('prompt', 'select_account');
+    if (switchAccount) params.set('prompt', 'select_account');
     return `https://github.com/login/oauth/authorize?${params}`;
   },
 

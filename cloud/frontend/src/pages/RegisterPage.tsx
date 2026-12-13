@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
 import AuthLayout, { AuthField, AuthError, AuthSubmit, authInputCls } from '../features/auth/AuthLayout';
 
 export default function RegisterPage() {
   const { register } = useAuth();
-  const navigate = useNavigate();
+  const {state} = useLocation();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -20,7 +20,6 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       await register(name, email, password);
-      navigate('/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed');
     } finally {
@@ -32,7 +31,7 @@ export default function RegisterPage() {
     <AuthLayout
       title="Create your account"
       subtitle="Build, run and deploy from your browser."
-      footer={<>Already have an account? <Link to="/login" className="text-white hover:underline">Log in</Link></>}
+      footer={<>Already have an account? <Link state={state} to="/login" className="text-white hover:underline">Log in</Link></>}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <AuthError message={error} />

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { githubService } from '../services/githubService';
 import { gitService } from '../services/gitService';
@@ -12,46 +13,33 @@ export const githubController = {
    * Redirects the user to GitHub's OAuth authorization page.
    */
   async connect(req: Request, res: Response): Promise<void> {
-    if (!config.githubClientId) {
-      res.status(503).json({ success: false, error: 'GitHub OAuth not configured. Add GITHUB_CLIENT_ID to .env' });
+    const back = req.query.returnTo === '/settings' ? '/settings' : '/dashboard';
+    if (!config.githubClientId || !config.githubClientSecret) {
+      res.redirect('/settings?github_error=not_configured');
       return;
     }
-    const url = githubService.getAuthorizationUrl(req.user!.id, {
-      returnTo: String(req.query.returnTo ?? ''),
-      switchAccount: req.query.switch === '1',
+    const state = randomBytes(32).toString('hex');
+    res.cookie('github_oauth', { state, userId: req.user!.id, back }, {
+      httpOnly: true, sameSite: 'lax', secure: config.isProduction, path: '/cloud/api/github', maxAge: 600000,
     });
-    res.redirect(url);
+    res.redirect(githubService.getAuthorizationUrl(state, req.query.switch === '1'));
   },
 
-  /**
-   * GET /api/github/callback?code=xxx&state=xxx
-   * GitHub redirects here after user approves.
-   * Exchanges code for token, saves connection, redirects to frontend.
-   */
   async callback(req: Request, res: Response): Promise<void> {
-    const { code, state, error } = req.query as Record<string, string>;
-
-    // Send the user back to the page that started the connect (dashboard or settings).
-    let back = '/dashboard';
-    try {
-      const parsed = JSON.parse(Buffer.from(state ?? '', 'base64url').toString()) as { returnTo?: string };
-      if (parsed.returnTo === '/settings') back = '/settings';
-    } catch { /* bad state: handled below */ }
-
-    if (error) {
-      res.redirect(`${config.frontendUrl}${back}?github_error=${encodeURIComponent(error)}`);
+    const { code, state, error } = req.query;
+    const pending = req.cookies?.github_oauth;
+    res.clearCookie('github_oauth', { path: '/cloud/api/github' });
+    const userId = req.user!.id;
+    const back = pending?.back === '/settings' ? '/settings' : '/dashboard';
+    if (!pending || pending.userId !== userId || typeof state !== 'string' || state !== pending.state) {
+      res.redirect(back + '?github_error=invalid_callback');
       return;
     }
-
-    if (!code || !state) {
-      res.redirect(`${config.frontendUrl}${back}?github_error=invalid_callback`);
+    if (error || typeof code !== 'string' || !code) {
+      res.redirect(back + '?github_error=authorization_cancelled');
       return;
     }
-
     try {
-      // Decode state to get userId (set during connect)
-      const { userId } = JSON.parse(Buffer.from(state, 'base64url').toString());
-
       // Exchange code for access token
       const accessToken = await githubService.exchangeCode(code);
 
@@ -63,10 +51,10 @@ export const githubController = {
 
       logger.info('GitHub connected', { userId, login: githubUser.login });
 
-      res.redirect(`${config.frontendUrl}${back}?github_connected=1`);
+      res.redirect(`${back}?github_connected=1`);
     } catch (err) {
       logger.error('GitHub callback failed', { message: (err as Error).message });
-      res.redirect(`${config.frontendUrl}${back}?github_error=callback_failed`);
+      res.redirect(`${back}?github_error=callback_failed`);
     }
   },
 
@@ -112,10 +100,15 @@ export const githubController = {
     try {
       const projectId = req.params.id as string;
       const userId = req.user!.id;
-      const { message = 'Initial commit from CloudOne AI', repoName, isPrivate = false } = req.body as {
-        message?: string; repoName?: string; isPrivate?: boolean;
+      const { message = 'Initial commit from ResurrectCI', repoName, isPrivate = true, paths, head } = req.body as {
+        message?: string; repoName?: string; isPrivate?: boolean; paths?: string[]; head?: string|null;
       };
 
+      if (!Array.isArray(paths) || !paths.length || paths.some(path=>typeof path!=='string') ||
+          (head !== null && (typeof head !== 'string' || !/^[a-f0-9]{40}$/.test(head))) ||
+          typeof message !== 'string' || !message.trim() || typeof isPrivate !== 'boolean') {
+        throw ApiError.badRequest('Select files and enter a commit message.');
+      }
       // Verify project ownership
       const project = await projectService.getProject(projectId, userId);
 
@@ -134,7 +127,7 @@ export const githubController = {
         const repo = await githubService.createRepo(
           connection.accessToken,
           name,
-          project.description ?? `Created with CloudOne AI`,
+          project.description ?? `Created with ResurrectCI`,
           isPrivate
         );
         await githubService.linkRepo(projectId, repo.fullName, repo.defaultBranch);
@@ -146,9 +139,7 @@ export const githubController = {
       const { commitHash } = await gitService.commitAndPush(
         projectId,
         message,
-        linkedRepo.githubRepo,
-        connection.accessToken,
-        linkedRepo.defaultBranch
+        linkedRepo, connection.accessToken, paths, head
       );
 
       res.json({
@@ -180,7 +171,7 @@ export const githubController = {
 
       const status = await gitService.getStatus(
         projectId,
-        linkedRepo?.githubRepo,
+        linkedRepo,
         connection?.accessToken
       );
 
@@ -201,7 +192,9 @@ export const githubController = {
 
       await projectService.getProject(projectId, userId);
 
-      const commits = await gitService.getLog(projectId, 20);
+      const link = await githubService.getLinkedRepo(projectId);
+      const account = await githubService.getConnection(userId);
+      const commits = await gitService.getLog(link, account?.accessToken);
       res.json({ success: true, data: { commits } });
     } catch (err) {
       next(err);
