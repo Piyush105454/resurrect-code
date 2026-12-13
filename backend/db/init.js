@@ -3,9 +3,7 @@ require('dotenv').config();
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: {
-    rejectUnauthorized: false // Required for Neon
-  }
+  ssl: process.env.DATABASE_URL && new URL(process.env.DATABASE_URL).host === "127.0.0.1:55432" ? false : { rejectUnauthorized: true }
 });
 
 const createTablesSQL = `
@@ -64,16 +62,17 @@ CREATE TABLE IF NOT EXISTS code_reviews (
 `;
 
 async function initDB() {
-  console.log('🚀 Connecting to Neon Database to initialize tables...');
+  console.log('🚀 Connecting to PostgreSQL to initialize tables...');
   try {
     const client = await pool.connect();
-    console.log('✅ Connected to Neon successfully');
+    console.log('✅ Connected to PostgreSQL successfully');
     
     await client.query(createTablesSQL);
     console.log('🎉 All tables initialized successfully: users, monitored_repos, build_incidents');
     
     client.release();
   } catch (err) {
+    process.exitCode = 1;
     console.error('❌ Failed to initialize database tables:', err.message);
   } finally {
     await pool.end();

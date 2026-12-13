@@ -1,3 +1,29 @@
+# ResurrectCI + CloudOne AI
+
+Use Node 24, npm, Docker with Linux containers, Bash and OpenSSL for the combined local workspace. Run these commands from the repository root.
+
+```sh
+npm ci
+npm run cloud:install
+npm run dev:all
+```
+
+Open `http://127.0.0.1:3000`. The combined launcher builds CloudOne, serves both frontends and starts the CI API on loopback port 5000 and CloudOne on 3001. It uses a PostgreSQL/pgvector container on 127.0.0.1:55432, with separate databases for each service. It generates ignored development credentials on first startup. Keep the generated .env files with your local data. Existing custom configurations must point to separate initialized databases. Stopping the launcher leaves the database running. Stop it with `docker stop resurrect-cloud-db`.
+
+## Workflows
+
+- **Local editor** at `/editor` stores files in the current browser. Select CloudOne, register or log in, then select **Import local workspace** and review the files before creating a new copy. The import accepts up to 200 flat text files including index.html, with a 5 MB JSON limit. Hidden files are excluded from supported names. Changes do not synchronize automatically.
+- **CloudOne** at `/cloud/` has a separate account, project dashboard, Monaco editor, Docker terminal, AI chat and deployment settings. The shell runs in a temporary project copy. Use the editor for persistent edits. Install optional CLI tools inside the container if networking permits.
+- **ResurrectCI** at `/dashboard` and `/github-ide` keeps the original GitHub and CI workflows. GitHub OAuth and provider features need their own credentials. Use backend/.env for ResurrectCI (including GROQ_API_KEY) and cloud/backend/.env for CloudOne (including OPENAI_API_KEY, OPENAI_BASE_URL and OPENAI_MODEL). Keep provider keys out of browser code. See cloud/README.md for provider details. Use the combined startup instructions above in place of the standalone ports in that guide.
+
+## Build and hosting
+
+`npm run build` builds both UIs into dist. `npm run cloud:api` builds and starts the CloudOne API. After changes to cloud/frontend, rerun `npm run cloud:build` and refresh. Run `node --test cloud/backend/scripts/repair-guards.test.cjs` after building the cloud backend.
+
+The launcher is for trusted local development. For a separate host, route /cloud/api/* and /cloud/ws/* to port 3001 with /cloud removed, preserving WebSocket upgrades. Route /api/* to port 5000. Serve CloudOne browser routes from /cloud/index.html. Static hosting alone cannot run the APIs, Docker or database. Set FRONTEND_URL to the public origin plus /cloud and use the corresponding /cloud/api/github/callback in CloudOne. Configure the ResurrectCI API URL for your host before building. Review isolation, access controls and deployment credentials before exposing a code execution service to other users.
+
+---
+
 <p align="center">
   <img src="https://img.shields.io/badge/Microsoft%20AI%20Hackathon-2026-blue?style=for-the-badge&logo=microsoft" alt="Microsoft AI Hackathon 2026"/>
   <img src="https://img.shields.io/badge/Track-Agentic%20DevOps-purple?style=for-the-badge" alt="Agentic DevOps"/>
